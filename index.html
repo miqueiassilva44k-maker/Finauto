@@ -1,272 +1,58 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FinAuto — Planilha Financeira Automatizada</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="styles.css" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: { extend: { colors: { brand: { 50: '#eef2ff', 100: '#e0e7ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' } } } }
-    }
-  </script>
-</head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
-
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 max-w-sm">
-    <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
-    <span id="toast-msg" class="text-sm font-medium">Ação realizada com sucesso!</span>
-    <button id="toast-undo" onclick="undoLastAction()" class="hidden ml-2 text-xs font-semibold text-brand-300 hover:text-brand-200 underline">Desfazer</button>
-  </div>
-
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
-              <i data-lucide="sparkles" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <h1 class="text-lg font-bold tracking-tight text-slate-900 leading-none flex items-center gap-2">
-                FinAuto
-                <button onclick="editProfileName()" class="text-xs font-medium text-slate-400 hover:text-brand-600 transition" title="Editar nome do perfil">
-                  <span id="profile-name-label" class="underline decoration-dotted">Sem nome</span>
-                </button>
-              </h1>
-              <p class="text-xs text-slate-500 mt-0.5">Planilha Financeira Automatizada</p>
-            </div>
-          </div>
-          <div class="flex md:hidden items-center gap-2">
-            <button onclick="exportCSV()" aria-label="Exportar CSV" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="download" class="w-4 h-4"></i></button>
-            <button onclick="exportBackup()" aria-label="Exportar backup" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="save" class="w-4 h-4"></i></button>
-            <button onclick="importBackup()" aria-label="Importar backup" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="upload" class="w-4 h-4"></i></button>
-          </div>
-        </div>
-
-        <form id="smart-input-form" class="flex-1 max-w-xl flex items-center gap-2">
-          <div class="relative flex-1">
-            <i data-lucide="bot" class="w-4 h-4 text-brand-600 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input id="smart-input" type="text" placeholder='Ex: "Almoço 45,50 débito" · "Celular 3000 10x crédito"' class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition" />
-          </div>
-          <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-xl shadow-sm transition flex items-center gap-1.5 shrink-0">
-            <i data-lucide="plus" class="w-4 h-4"></i><span class="hidden sm:inline">Lançar</span>
-          </button>
-        </form>
-
-        <div class="hidden md:flex items-center gap-2">
-          <select id="month-filter" onchange="renderAll()" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-medium text-slate-700"></select>
-          <button onclick="exportCSV()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i><span>CSV</span></button>
-          <button onclick="exportBackup()" aria-label="Exportar backup" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" title="Exportar backup JSON"><i data-lucide="save" class="w-4 h-4"></i></button>
-          <button onclick="importBackup()" aria-label="Importar backup" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" title="Importar backup JSON"><i data-lucide="upload" class="w-4 h-4"></i></button>
-          <button onclick="resetState()" aria-label="Resetar" class="p-2 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600" title="Resetar dados"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
-        </div>
-      </div>
-
-      <nav class="flex items-center gap-1 overflow-x-auto pb-0 -mb-px no-scrollbar">
-        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn active px-4 py-2.5 text-sm font-medium border-b-2 border-brand-600 text-brand-600 flex items-center gap-2 whitespace-nowrap"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</button>
-        <button onclick="switchTab('lancamentos')" data-tab="lancamentos" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap"><i data-lucide="list" class="w-4 h-4"></i> Lançamentos</button>
-        <button onclick="switchTab('recorrentes')" data-tab="recorrentes" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap"><i data-lucide="repeat" class="w-4 h-4"></i> Recorrentes</button>
-        <button onclick="switchTab('regras')" data-tab="regras" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap"><i data-lucide="wand-2" class="w-4 h-4"></i> Regras</button>
-        <button onclick="switchTab('patrimonio')" data-tab="patrimonio" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2 whitespace-nowrap"><i data-lucide="piggy-bank" class="w-4 h-4"></i> Patrimônio</button>
-      </nav>
-      <div class="hidden md:flex items-center justify-end pb-2 -mt-1">
-        <span id="last-backup-label" class="text-[11px] text-slate-400"></span>
-      </div>
-    </div>
-  </header>
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-
-  <!-- DASHBOARD -->
-  <section id="tab-dashboard" class="space-y-6">
-    <div class="flex md:hidden items-center justify-between bg-white p-3 rounded-xl border border-slate-200">
-      <span class="text-sm font-medium text-slate-600">Mês de Referência:</span>
-      <select id="month-filter-mobile" onchange="syncMonthFilter(this.value)" class="text-sm bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 font-medium text-slate-800"></select>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium uppercase tracking-wider"><span>Receitas do Mês</span><span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></span></div>
-        <p id="kpi-receitas" class="text-2xl font-bold text-slate-900 mt-2">R$ 0,00</p>
-        <p class="text-xs text-slate-500 mt-1">Entradas confirmadas</p>
-      </div>
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium uppercase tracking-wider"><span>Despesas do Mês</span><span class="p-1.5 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="arrow-down-right" class="w-4 h-4"></i></span></div>
-        <p id="kpi-despesas" class="text-2xl font-bold text-slate-900 mt-2">R$ 0,00</p>
-        <p id="kpi-fatura" class="text-xs text-slate-500 mt-1">Inclui cartão de crédito</p>
-      </div>
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium uppercase tracking-wider"><span>Saldo Previsto</span><span class="p-1.5 rounded-lg bg-brand-50 text-brand-600"><i data-lucide="wallet" class="w-4 h-4"></i></span></div>
-        <p id="kpi-saldo" class="text-2xl font-bold text-slate-900 mt-2">R$ 0,00</p>
-        <p id="kpi-taxa-poupanca" class="text-xs text-slate-500 mt-1">Taxa de poupança: 0%</p>
-      </div>
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between text-slate-500 text-xs font-medium uppercase tracking-wider"><span>Índice de Sobrevivência</span><span class="p-1.5 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="shield-check" class="w-4 h-4"></i></span></div>
-        <p id="kpi-sobrevivencia" class="text-2xl font-bold text-slate-900 mt-2">0 meses</p>
-        <p class="text-xs text-slate-500 mt-1">Reserva ÷ custo médio mensal</p>
-      </div>
-    </div>
-
-    <div id="smart-alert-box" class="bg-brand-50 border border-brand-100 rounded-2xl p-4 flex items-start gap-3">
-      <div class="p-2 bg-white rounded-xl text-brand-600 shadow-sm shrink-0"><i data-lucide="bell-ring" class="w-5 h-5"></i></div>
-      <div>
-        <h3 class="text-sm font-semibold text-brand-900">Resumo Inteligente do Assistente</h3>
-        <p id="smart-alert-text" class="text-sm text-brand-700 mt-0.5">Carregando análise automática das suas finanças...</p>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <h3 class="text-base font-semibold text-slate-900 mb-1">Para onde foi meu dinheiro</h3>
-        <p class="text-xs text-slate-500 mb-4">Distribuição de despesas por categoria no mês</p>
-        <div class="h-64 relative"><canvas id="chart-categorias"></canvas></div>
-      </div>
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <h3 class="text-base font-semibold text-slate-900 mb-1">Projeção de Saldo Futuro (6 meses)</h3>
-        <p class="text-xs text-slate-500 mb-4">Considerando receitas fixas, despesas fixas e parcelas lançadas</p>
-        <div class="h-64 relative"><canvas id="chart-projecao"></canvas></div>
-      </div>
-    </div>
-
-    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h3 class="text-base font-semibold text-slate-900">Semáforo de Orçamento por Categoria</h3>
-          <p class="text-xs text-slate-500">Verde (&lt;80%), Amarelo (80%–99%), Vermelho (100%+)</p>
-        </div>
-        <button onclick="switchTab('recorrentes')" class="text-xs font-medium text-brand-600 hover:text-brand-700">Editar metas &rarr;</button>
-      </div>
-      <div id="semaforo-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </div>
-  </section>
-      <!-- LANÇAMENTOS -->
-    <section id="tab-lancamentos" class="hidden space-y-5">
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">Banco de Dados de Lançamentos</h2>
-            <p class="text-xs text-slate-500">Todas as entradas e saídas (inclusive parcelas futuras geradas automaticamente)</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input id="search-tx" type="text" placeholder="Buscar descrição..." oninput="renderTransactions()" class="text-sm px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl" />
-            <select id="filter-type" onchange="renderTransactions()" class="text-sm px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl">
-              <option value="todos">Todos os tipos</option>
-              <option value="receita">Receitas</option>
-              <option value="despesa">Despesas</option>
-            </select>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead class="text-xs uppercase text-slate-500 bg-slate-50 border-b border-slate-200">
-              <tr>
-                <th class="px-4 py-3 rounded-tl-xl">Data</th>
-                <th class="px-4 py-3">Descrição</th>
-                <th class="px-4 py-3">Categoria</th>
-                <th class="px-4 py-3">Pagamento</th>
-                <th class="px-4 py-3 text-right">Valor</th>
-                <th class="px-4 py-3 text-center rounded-tr-xl">Ações</th>
-              </tr>
-            </thead>
-            <tbody id="tx-table-body" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-        <div id="tx-empty" class="hidden text-center py-8 text-slate-400 text-sm">Nenhum lançamento encontrado. Use a barra inteligente no topo.</div>
-      </div>
-    </section>
-
-    <!-- RECORRENTES & METAS -->
-    <section id="tab-recorrentes" class="hidden space-y-6">
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">Lançamentos Recorrentes (Fixos)</h2>
-            <p class="text-xs text-slate-500">Com 1 clique, lance suas contas fixas no mês selecionado</p>
-          </div>
-          <button onclick="aplicarRecorrentesNoMes()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-sm transition flex items-center gap-2 shrink-0">
-            <i data-lucide="play" class="w-4 h-4"></i> Lançar Fixos no Mês Atual
-          </button>
-        </div>
-        <form onsubmit="addRecorrente(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-4 p-3 bg-slate-50 rounded-xl border border-slate-200">
-          <input id="rec-desc" required placeholder="Ex: Aluguel, Salário" class="sm:col-span-2 text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg" />
-          <input id="rec-valor" required type="number" step="0.01" placeholder="Valor (R$)" class="text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg" />
-          <select id="rec-tipo" class="text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg">
-            <option value="despesa">Despesa</option>
-            <option value="receita">Receita</option>
-          </select>
-          <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg transition">Adicionar Fixo</button>
-        </form>
-        <div id="recorrentes-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-      </div>
-
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="mb-4">
-          <h2 class="text-lg font-bold text-slate-900">Metas Mensais por Categoria</h2>
-          <p class="text-xs text-slate-500">Ajuste os limites para alimentar o Semáforo de Orçamento do Dashboard</p>
-        </div>
-        <div id="metas-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </div>
-    </section>
-
-    <!-- REGRAS -->
-    <section id="tab-regras" class="hidden space-y-5">
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="mb-4">
-          <h2 class="text-lg font-bold text-slate-900">Dicionário de Categorização Automática</h2>
-          <p class="text-xs text-slate-500">Sempre que você digitar uma palavra-chave na barra inteligente, a planilha classifica a categoria automaticamente.</p>
-        </div>
-        <form onsubmit="addRegra(event)" class="flex flex-col sm:flex-row gap-2 mb-5 p-3 bg-slate-50 rounded-xl border border-slate-200">
-          <input id="regra-keyword" required placeholder="Palavra-chave (ex: UBER, IFOOD)" class="flex-1 text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg" />
-          <select id="regra-categoria" class="sm:w-56 text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg">
-            <option value="Alimentação">Alimentação</option>
-            <option value="Transporte">Transporte</option>
-            <option value="Moradia">Moradia</option>
-            <option value="Lazer">Lazer</option>
-            <option value="Saúde">Saúde</option>
-            <option value="Assinaturas">Assinaturas</option>
-            <option value="Compras">Compras</option>
-            <option value="Educação">Educação</option>
-            <option value="Salário">Salário</option>
-            <option value="Outros">Outros</option>
-          </select>
-          <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg transition">Adicionar Regra</button>
-        </form>
-        <div id="regras-list" class="flex flex-wrap gap-2"></div>
-      </div>
-    </section>
-
-    <!-- PATRIMÔNIO -->
-    <section id="tab-patrimonio" class="hidden space-y-5">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm md:col-span-1">
-          <span class="text-xs font-medium text-slate-500 uppercase">Patrimônio Total Acumulado</span>
-          <p id="patrimonio-total" class="text-3xl font-bold text-slate-900 mt-2">R$ 0,00</p>
-          <p class="text-xs text-emerald-600 font-medium mt-1 flex items-center gap-1"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Base para o Índice de Sobrevivência</p>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm md:col-span-2">
-          <h3 class="text-sm font-semibold text-slate-900 mb-3">Adicionar / Atualizar Ativo</h3>
-          <form onsubmit="addAtivo(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-            <input id="ativo-nome" required placeholder="Ex: Reserva Tesouro Selic" class="sm:col-span-2 text-sm px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg" />
-            <input id="ativo-valor" required type="number" step="0.01" placeholder="Valor (R$)" class="text-sm px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg" />
-            <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg transition">Salvar Ativo</button>
-          </form>
-        </div>
-      </div>
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <h3 class="text-base font-semibold text-slate-900 mb-4">Meus Investimentos e Reservas</h3>
-        <div id="ativos-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </div>
-    </section>
-
-  </main>
-
-  <script src="app.js"></script>
-</body>
-</html>
+<html lang="pt-BR"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>FinAuto</title><script src="https://cdn.tailwindcss.com"></script><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="https://unpkg.com/lucide@latest"></script><style>body{font-family:'Inter',sans-serif}::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9999px}.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}</style><script>tailwind.config={theme:{extend:{colors:{brand:{50:'#eef2ff',100:'#e0e7ff',500:'#6366f1',600:'#4f46e5',700:'#4338ca'}}}}}</script></head><body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 max-w-sm"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400"></i><span id="toast-msg" class="text-sm font-medium">Ok</span><button id="toast-undo" onclick="undoLastAction()" class="hidden ml-2 text-xs font-semibold text-brand-300 underline">Desfazer</button></div>
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30"><div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"><div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+<div class="flex items-center justify-between"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center"><i data-lucide="sparkles" class="w-5 h-5"></i></div><div><h1 class="text-lg font-bold leading-none flex items-center gap-2">FinAuto <button onclick="editProfileName()" class="text-xs font-medium text-slate-400 hover:text-brand-600"><span id="profile-name-label" class="underline decoration-dotted">Sem nome</span></button></h1><p class="text-xs text-slate-500 mt-0.5">Planilha Financeira Automatizada</p></div></div><div class="flex md:hidden items-center gap-2"><button onclick="exportCSV()" class="p-2 rounded-lg bg-slate-100"><i data-lucide="download" class="w-4 h-4"></i></button><button onclick="exportBackup()" class="p-2 rounded-lg bg-slate-100"><i data-lucide="save" class="w-4 h-4"></i></button><button onclick="importBackup()" class="p-2 rounded-lg bg-slate-100"><i data-lucide="upload" class="w-4 h-4"></i></button></div></div>
+<form id="smart-input-form" class="flex-1 max-w-xl flex items-center gap-2"><div class="relative flex-1"><i data-lucide="bot" class="w-4 h-4 text-brand-600 absolute left-3 top-1/2 -translate-y-1/2"></i><input id="smart-input" type="text" placeholder='Ex: "Almoço 45,50 débito"' class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl"/></div><button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-xl shrink-0"><i data-lucide="plus" class="w-4 h-4"></i></button></form>
+<div class="hidden md:flex items-center gap-2"><select id="month-filter" onchange="renderAll()" class="text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></select><button onclick="exportCSV()" class="px-3 py-2 rounded-xl bg-slate-100 text-sm font-medium">CSV</button><button onclick="exportBackup()" class="p-2 rounded-xl bg-slate-100"><i data-lucide="save" class="w-4 h-4"></i></button><button onclick="importBackup()" class="p-2 rounded-xl bg-slate-100"><i data-lucide="upload" class="w-4 h-4"></i></button><button onclick="resetState()" class="p-2 rounded-xl bg-slate-100 text-slate-500"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button></div></div>
+<nav class="flex items-center gap-1 overflow-x-auto pb-0 -mb-px no-scrollbar"><button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-brand-600 text-brand-600">Dashboard</button><button onclick="switchTab('lancamentos')" data-tab="lancamentos" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600">Lançamentos</button><button onclick="switchTab('recorrentes')" data-tab="recorrentes" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600">Recorrentes</button><button onclick="switchTab('regras')" data-tab="regras" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600">Regras</button><button onclick="switchTab('patrimonio')" data-tab="patrimonio" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-600">Patrimônio</button></nav></div></header>
+<main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+<section id="tab-dashboard" class="space-y-6"><div class="flex md:hidden items-center justify-between bg-white p-3 rounded-xl border border-slate-200"><span class="text-sm font-medium text-slate-600">Mês:</span><select id="month-filter-mobile" onchange="syncMonthFilter(this.value)" class="text-sm bg-slate-50 border border-slate-200 rounded-lg px-2 py-1"></select></div>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+<div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-slate-500 text-xs font-medium uppercase">Receitas do Mês</div><p id="kpi-receitas" class="text-2xl font-bold mt-2">R$ 0,00</p></div>
+<div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-slate-500 text-xs font-medium uppercase">Despesas do Mês</div><p id="kpi-despesas" class="text-2xl font-bold mt-2">R$ 0,00</p><p id="kpi-fatura" class="text-xs text-slate-500 mt-1"></p></div>
+<div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-slate-500 text-xs font-medium uppercase">Saldo Previsto</div><p id="kpi-saldo" class="text-2xl font-bold mt-2">R$ 0,00</p><p id="kpi-taxa-poupanca" class="text-xs text-slate-500 mt-1"></p></div>
+<div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="text-slate-500 text-xs font-medium uppercase">Índice de Sobrevivência</div><p id="kpi-sobrevivencia" class="text-2xl font-bold mt-2">0 meses</p></div></div>
+<div class="bg-brand-50 border border-brand-100 rounded-2xl p-4"><h3 class="text-sm font-semibold text-brand-900">Resumo Inteligente</h3><p id="smart-alert-text" class="text-sm text-brand-700 mt-0.5">Carregando...</p></div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6"><div class="bg-white p-5 rounded-2xl border border-slate-200"><h3 class="text-base font-semibold mb-3">Para onde foi meu dinheiro</h3><div class="h-64"><canvas id="chart-categorias"></canvas></div></div><div class="bg-white p-5 rounded-2xl border border-slate-200"><h3 class="text-base font-semibold mb-3">Projeção (6 meses)</h3><div class="h-64"><canvas id="chart-projecao"></canvas></div></div></div>
+<div class="bg-white p-5 rounded-2xl border border-slate-200"><h3 class="text-base font-semibold mb-4">Semáforo de Orçamento</h3><div id="semaforo-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div></div></section>
+<section id="tab-lancamentos" class="hidden space-y-5"><div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="flex justify-between gap-3 mb-4"><h2 class="text-lg font-bold">Lançamentos</h2><div class="flex gap-2"><input id="search-tx" placeholder="Buscar..." oninput="renderTransactions()" class="text-sm px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl"/><select id="filter-type" onchange="renderTransactions()" class="text-sm px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl"><option value="todos">Todos</option><option value="receita">Receitas</option><option value="despesa">Despesas</option></select></div></div><div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-xs uppercase text-slate-500 bg-slate-50 border-b"><tr><th class="px-4 py-3">Data</th><th class="px-4 py-3">Descrição</th><th class="px-4 py-3">Categoria</th><th class="px-4 py-3">Pagamento</th><th class="px-4 py-3 text-right">Valor</th><th class="px-4 py-3 text-center">Ações</th></tr></thead><tbody id="tx-table-body" class="divide-y divide-slate-100"></tbody></table></div><div id="tx-empty" class="hidden text-center py-8 text-slate-400 text-sm">Nenhum lançamento.</div></div></section>
+<section id="tab-recorrentes" class="hidden space-y-6"><div class="bg-white p-5 rounded-2xl border border-slate-200"><div class="flex justify-between gap-3 mb-4"><h2 class="text-lg font-bold">Recorrentes</h2><button onclick="aplicarRecorrentesNoMes()" class="px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-xl">Lançar Fixos no Mês</button></div><form onsubmit="addRecorrente(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-4 p-3 bg-slate-50 rounded-xl"><input id="rec-desc" required placeholder="Descrição" class="sm:col-span-2 text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg"/><input id="rec-valor" required type="number" step="0.01" placeholder="Valor" class="text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg"/><select id="rec-tipo" class="text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg"><option value="despesa">Despesa</option><option value="receita">Receita</option></select><button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg">Adicionar</button></form><div id="recorrentes-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div></div>
+<div class="bg-white p-5 rounded-2xl border border-slate-200"><h2 class="text-lg font-bold mb-4">Metas por Categoria</h2><div id="metas-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div></div></section>
+<section id="tab-regras" class="hidden space-y-5"><div class="bg-white p-5 rounded-2xl border border-slate-200"><h2 class="text-lg font-bold mb-4">Regras de Categorização</h2><form onsubmit="addRegra(event)" class="flex flex-col sm:flex-row gap-2 mb-5 p-3 bg-slate-50 rounded-xl"><input id="regra-keyword" required placeholder="Palavra-chave" class="flex-1 text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg"/><select id="regra-categoria" class="sm:w-56 text-sm px-3 py-2 bg-white border border-slate-200 rounded-lg"><option>Alimentação</option><option>Transporte</option><option>Moradia</option><option>Lazer</option><option>Saúde</option><option>Assinaturas</option><option>Compras</option><option>Educação</option><option>Salário</option><option>Outros</option></select><button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg">Adicionar</button></form><div id="regras-list" class="flex flex-wrap gap-2"></div></div></section>
+<section id="tab-patrimonio" class="hidden space-y-5"><div class="grid grid-cols-1 md:grid-cols-3 gap-4"><div class="bg-white p-5 rounded-2xl border border-slate-200"><span class="text-xs font-medium text-slate-500 uppercase">Patrimônio Total</span><p id="patrimonio-total" class="text-3xl font-bold mt-2">R$ 0,00</p></div><div class="bg-white p-5 rounded-2xl border border-slate-200 md:col-span-2"><h3 class="text-sm font-semibold mb-3">Adicionar Ativo</h3><form onsubmit="addAtivo(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2"><input id="ativo-nome" required placeholder="Nome do ativo" class="sm:col-span-2 text-sm px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"/><input id="ativo-valor" required type="number" step="0.01" placeholder="Valor" class="text-sm px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg"/><button type="submit" class="px-4 py-2 bg-brand-600 text-white text-sm font-medium rounded-lg">Salvar</button></form></div></div><div class="bg-white p-5 rounded-2xl border border-slate-200"><h3 class="text-base font-semibold mb-4">Meus Ativos</h3><div id="ativos-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div></div></section>
+</main>
+<script>
+const SK='finauto_planilha_v1',PK='finauto_profile_name',BK='finauto_last_backup',SV=2;
+const curM=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')};
+const addM=(k,o)=>{const[y,m]=k.split('-').map(Number);const d=new Date(y,m-1+o,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const lastD=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m,0).getDate()};
+const fML=k=>{const[y,m]=k.split('-').map(Number);return['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][m-1]+'/'+y};
+const fBRL=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const safeD=(k,d)=>k+'-'+String(Math.min(Math.max(1,d),lastD(k))).padStart(2,'0');
+const slug=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').toLowerCase();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const defS=()=>{const c=curM();return{_version:SV,transactions:[{id:'t1',date:c+'-05',desc:'Salário Mensal',category:'Salário',type:'receita',method:'Pix',amount:5800},{id:'t2',date:c+'-06',desc:'Aluguel',category:'Moradia',type:'despesa',method:'Pix',amount:1600},{id:'t3',date:c+'-08',desc:'Supermercado',category:'Alimentação',type:'despesa',method:'Débito',amount:680.5}],recorrentes:[{id:'r1',desc:'Salário',category:'Salário',type:'receita',amount:5800},{id:'r2',desc:'Aluguel',category:'Moradia',type:'despesa',amount:1600}],metas:{'Moradia':1900,'Alimentação':1000,'Transporte':350,'Lazer':400,'Assinaturas':150,'Compras':500},regras:[{keyword:'UBER',category:'Transporte'},{keyword:'IFOOD',category:'Alimentação'},{keyword:'ALUGUEL',category:'Moradia'},{keyword:'NETFLIX',category:'Assinaturas'},{keyword:'SALARIO',category:'Salário'}],ativos:[{id:'a1',nome:'Reserva de Emergência',valor:18500}]}};
+let state=(()=>{try{const r=localStorage.getItem(SK);if(!r)return defS();const p=JSON.parse(r);if(!p._version||p._version<SV)return{...defS(),...p,_version:SV};return p}catch(e){return defS()}})();
+const save=()=>localStorage.setItem(SK,JSON.stringify(state));
+let lastUndo=null;
+const pushUndo=(snap,label)=>lastUndo={snapshot:JSON.parse(JSON.stringify(snap)),label};
+function undoLastAction(){if(!lastUndo)return;state=lastUndo.snapshot;save();showToast('Desfeito: '+lastUndo.label);lastUndo=null;document.getElementById('toast-undo').classList.add('hidden');renderAll()}
+function showToast(msg,undo){const t=document.getElementById('toast');document.getElementById('toast-msg').textContent=msg;document.getElementById('toast-undo').classList.toggle('hidden',!undo);t.classList.remove('hidden');clearTimeout(window._tt);window._tt=setTimeout(()=>t.classList.add('hidden'),undo?6000:3200)}
+const getPN=()=>localStorage.getItem(PK)||'';
+const setPN=n=>{localStorage.setItem(PK,n);renderProfileName()};
+function renderProfileName(){const l=document.getElementById('profile-name-label');if(l)l.textContent=getPN()||'Sem nome'}
+function editProfileName(){const n=prompt('Nome do perfil:',getPN());if(n===null)return;setPN(n.trim());showToast('Perfil atualizado!')}
+const fDTB=d=>(d instanceof Date?d:new Date(d)).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function renderLastBackup(){const e=document.getElementById('last-backup-label');if(!e)return;const r=localStorage.getItem(BK);e.textContent=r?'Último backup: '+fDTB(r):'Nenhum backup exportado'}
+function exportBackup(){const p={app:'FinAuto',schemaVersion:SV,exportedAt:new Date().toISOString(),profileName:getPN()||null,state};const b=new Blob([JSON.stringify(p,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='finauto_backup_'+(slug(getPN())||'perfil')+'_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(u);localStorage.setItem(BK,new Date().toISOString());renderLastBackup();showToast('Backup exportado!')}
+function importBackup(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);const s=p.state||p;if(!Array.isArray(s.transactions)){showToast('Backup inválido');return}if(!confirm('Importar '+s.transactions.length+' lançamentos? Substitui os atuais.'))return;pushUndo(state,'importação');state={...defS(),...s,_version:SV};save();if(p.profileName)setPN(p.profileName);renderAll();showToast('Backup importado!',true)}catch(e){showToast('JSON inválido')}};r.readAsText(f)};i.click()}
+function switchTab(id){['dashboard','lancamentos','recorrentes','regras','patrimonio'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('hidden',t!==id));document.querySelectorAll('.tab-btn').forEach(b=>{const a=b.dataset.tab===id;b.classList.toggle('border-brand-600',a);b.classList.toggle('text-brand-600',a);b.classList.toggle('border-transparent',!a);b.classList.toggle('text-slate-600',!a)});renderAll()}
+function initM(){const c=curM();const o=[];for(let i=-2;i<=6;i++)o.push(addM(c,i));const h=o.map(m=>'<option value="'+m+'"'+(m===c?' selected':'')+'>'+fML(m)+'</option>').join('');document.getElementById('month-filter').innerHTML=h;document.getElementById('month-filter-mobile').innerHTML=h}
+const getM=()=>document.getElementById('month-filter').value||curM();
+function syncMonthFilter(v){document.getElementById('month-filter').value=v;renderAll()}
+function detectC(t){const u=t.toUpperCase();for(const r of state.regras)if(u.includes(r.keyword.toUpperCase()))return r.category;return 'Outros'}
+function parseSmart(raw,base){const t=raw.trim();const pm=t.match(/(\d+)\s*(?:x|vezes)\b/i);const parc=pm?Math.min(Math.max(parseInt(pm[1],10),1),24):1;let day=new Date().getDate();const ts=t.replace(/(\d+)\s*(?:x|vezes)\b/ig,'');const dm=ts.match(/\bdia\s+(\d{1,2})\b/i);if(dm)day=parseInt(dm[1],10);day=Math.min(Math.max(1,day),lastD(base));const cv=ts.replace(/\bR\$\s*/gi,'').replace(/\bdia\s+\d{1,2}\b/gi,'');const vm=cv.match(/(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);if(!vm)return{err:'Sem valor. Ex: Almoço 45,50'};let vs=vm[1];if(vs.includes(','))vs=vs.replace(/\./g,'').replace(',','.');const amt=parseFloat(vs);if(!isFinite(amt)||amt<=0)return{err:'Valor inválido'};let m='Pix';if(/cr[eé]dito|cart[aã]o/i.test(t))m='Crédito';else if(/d[eé]bito/i.test(t))m='Débito';else if(/dinheiro|esp[eé]cie/i.test(t))m='Dinheiro';const cat=detectC(t);const rec=/sal[aá]rio|recebi|freela|dividendos|reembolso|cashback/i.test(t)||cat==='Salário';const type=rec?'receita':'despesa';let d=t.replace(vm[0],'').replace(/(\d+)\s*(?:x|vezes)\b/ig,'').replace(/\b(cr[eé]dito|d[eé]bito|pix|dinheiro|esp[eé]cie|cart[aã]o|r\$)\b/ig,'').replace(/\bdia\s+\d{1,2}\b/gi,'').replace(/\s{2,}/g,' ').trim();if(!d)d=cat;d=d[0].toUpperCase()+d.slice(1);return{parc,day,amt,m,cat,type,d}}
+document.getElementById('smart-input-form').addEventListener('submit',e=>{e.preventDefault();const raw=document.getElementById('smart-input').value.trim();if(!raw)return;const base=getM();const r=parseSmart(raw,base);if(r.err){showToast(r.err);return}const vp=r.amt/r.parc;pushUndo(state,'lançamento');for(let i=0;i<r.parc;i++){const mk=addM(base,i);state.transactions.push({id:'t_'+Date.now()+'_'+i,date:safeD(mk,r.day),desc:r.parc>1?r.d+' (Parcela '+(i+1)+'/'+r.parc+')':r.d,category:r.cat,type:r.type,method:r.m,amount:Number(vp.toFixed(2))})}save();document.getElementById('smart-input').value='';renderAll();showToast(r.parc>1?'Lançado '+r.parc+'x de '+fBRL(vp):'Lançado '+r.d+' '+fBRL(r.amt),true)});
+let chartC=null,chartP=null;
+function renderAll(){const m=getM();const tx=state.transactions.filter(t=>t.date.startsWith(m));const rec=tx.filter(t=>t.type==='receita').reduce((s,t)=>s+t.amount,0);const desp=tx.filter(t=>t.type==='de
