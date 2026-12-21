@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinAuto v2</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 p-4">
+<div class="max-w-5xl mx-auto space-y-4">
+  <h1 class="text-xl font-bold">FinAuto v2</h1>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Receitas</div><div id="k-receitas" class="text-xl font-bold">R$ 0,00</div></div>
+    <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Despesas</div><div id="k-despesas" class="text-xl font-bold">R$ 0,00</div></div>
+    <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Saldo</div><div id="k-saldo" class="text-xl font-bold">R$ 0,00</div></div>
+    <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Sobrevivência</div><div id="k-sobrev" class="text-xl font-bold">0 meses</div></div>
+  </div>
+  <div class="bg-white p-4 rounded-xl border">
+    <h2 class="font-semibold mb-2">Novo lançamento</h2>
+    <input id="in" placeholder='Ex: Almoço 45,50 débito' class="w-full px-3 py-2 border rounded-lg mb-2">
+    <button onclick="add()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Lançar</button>
+  </div>
+  <div class="bg-white p-4 rounded-xl border">
+    <h2 class="font-semibold mb-2">Lançamentos</h2>
+    <table class="w-full text-sm"><tbody id="tb"></tbody></table>
+  </div>
+</div>
+<script>
+const KEY='finauto_v2';
+let state=JSON.parse(localStorage.getItem(KEY)||'null')||{
+  tx:[
+    {d:new Date().toISOString().slice(0,10),desc:'Salário',cat:'Salário',type:'receita',amt:5800},
+    {d:new Date().toISOString().slice(0,10),desc:'Aluguel',cat:'Moradia',type:'despesa',amt:1600}
+  ],ativos:[{nome:'Reserva',val:18500}]
+};
+const f=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function add(){
+  const s=document.getElementById('in').value.trim(); if(!s)return;
+  const vm=s.match(/(\d+(?:[.,]\d{1,2})?)/); if(!vm){alert('Sem valor');return;}
+  const amt=parseFloat(vm[1].replace(',','.'));
+  const rec=/sal[aá]rio|recebi/i.test(s);
+  state.tx.push({d:new Date().toISOString().slice(0,10),desc:s.replace(vm[0],'').trim()||'Item',cat:rec?'Salário':'Outros',type:rec?'receita':'despesa',amt});
+  save();render();document.getElementById('in').value='';
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function render(){
+  const m=new Date().toISOString().slice(0,7);
+  const tx=state.tx.filter(t=>t.d.startsWith(m));
+  const r=tx.filter(t=>t.type==='receita').reduce((s,t)=>s+t.amt,0);
+  const d=tx.filter(t=>t.type==='despesa').reduce((s,t)=>s+t.amt,0);
+  const pat=state.ativos.reduce((s,a)=>s+a.val,0);
+  document.getElementById('k-receitas').textContent=f(r);
+  document.getElementById('k-despesas').textContent=f(d);
+  document.getElementById('k-saldo').textContent=f(r-d);
+  document.getElementById('k-sobrev').textContent=(pat/(d||2500)).toFixed(1)+' meses';
+  document.getElementById('tb').innerHTML=tx.map(t=>`<tr class="border-b"><td class="py-2">${t.d}</td><td>${t.desc}</td><td>${t.cat}</td><td class="text-right ${t.type==='receita'?'text-emerald-600':'text-rose-600'}">${f(t.amt)}</td></tr>`).join('');
+}
+render();
+</script>
+</body>
+</html>
