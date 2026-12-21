@@ -377,3 +377,172 @@ function renderSemaforo(porCat) {
     </div>`;
   }).join('');
 }
+// =========================================================
+// LANÇAMENTOS (tabela)
+// =========================================================
+function renderTransactions() {
+  const month = getSelectedMonth();
+  const q = (document.getElementById('search-tx').value || '').toLowerCase();
+  const typeFilter = document.getElementById('filter-type').value;
+  const list = state.transactions
+    .filter(t => t.date.startsWith(month))
+    .filter(t => typeFilter === 'todos' || t.type === typeFilter)
+    .filter(t => t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const body = document.getElementById('tx-table-body');
+  const empty = document.getElementById('tx-empty');
+  if (list.length === 0) { body.innerHTML = ''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  body.innerHTML = list.map(t => `
+    <tr class="hover:bg-slate-50 transition">
+      <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${t.date.split('-').reverse().join('/')}</td>
+      <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(t.desc)}</td>
+      <td class="px-4 py-3"><span class="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-700">${escapeHtml(t.category)}</span></td>
+      <td class="px-4 py-3 text-slate-600">${escapeHtml(t.method)}</td>
+      <td class="px-4 py-3 text-right font-semibold whitespace-nowrap ${t.type === 'receita' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'receita' ? '+' : '-'} ${formatBRL(t.amount)}</td>
+      <td class="px-4 py-3 text-center whitespace-nowrap">
+        <button onclick="deleteTx('${t.id}')" aria-label="Excluir" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </td>
+    </tr>`).join('');
+  lucide.createIcons();
+}
+function deleteTx(id) {
+  pushUndo(state, 'lançamento excluído');
+  state.transactions = state.transactions.filter(t => t.id !== id);
+  saveState(); renderAll(); showToast('Lançamento removido.', true);
+}
+
+// =========================================================
+// RECORRENTES
+// =========================================================
+function renderRecorrentes() {
+  const container = document.getElementById('recorrentes-list');
+  container.innerHTML = state.recorrentes.map(r => `
+    <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between bg-slate-50/50">
+      <div><p class="text-sm font-semibold text-slate-800">${escapeHtml(r.desc)}</p>
+      <p class="text-xs text-slate-500">${escapeHtml(r.category)} • <span class="${r.type === 'receita' ? 'text-emerald-600' : 'text-rose-600'} font-medium">${formatBRL(r.amount)}</span></p></div>
+      <button onclick="deleteRecorrente('${r.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+    </div>`).join('');
+}
+function addRecorrente(e) {
+  e.preventDefault();
+  const desc = document.getElementById('rec-desc').value.trim();
+  const amount = parseFloat(document.getElementById('rec-valor').value);
+  const type = document.getElementById('rec-tipo').value;
+  const category = detectCategory(desc);
+  pushUndo(state, 'recorrente adicionado');
+  state.recorrentes.push({ id: 'r_' + Date.now(), desc, amount, type, category });
+  saveState(); e.target.reset(); renderAll(); showToast('Item recorrente adicionado!', true);
+}
+function deleteRecorrente(id) {
+  pushUndo(state, 'recorrente excluído');
+  state.recorrentes = state.recorrentes.filter(r => r.id !== id);
+  saveState(); renderAll(); showToast('Recorrente removido.', true);
+}
+function aplicarRecorrentesNoMes() {
+  const month = getSelectedMonth();
+  let count = 0;
+  state.recorrentes.forEach(r => {
+    const exists = state.transactions.some(t => t.date.startsWith(month) && t.desc === r.desc && t.method === 'Automático');
+    if (!exists) {
+      state.transactions.push({ id: 't_rec_' + Date.now() + '_' + count, date: safeDateForMonth(month, 1), desc: r.desc, category: r.category, type: r.type, method: 'Automático', amount: r.amount });
+      count++;
+    }
+  });
+  if (count > 0) pushUndo(state, 'recorrentes aplicados');
+  saveState(); renderAll();
+  showToast(count > 0 ? `${count} fixos aplicados em ${formatMonthLabel(month)}!` : 'Todos já lançados.', count > 0);
+}
+
+// =========================================================
+// METAS
+// =========================================================
+function renderMetas() {
+  const container = document.getElementById('metas-list');
+  container.innerHTML = Object.entries(state.metas).map(([cat, val]) => `
+    <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+      <span class="text-sm font-medium text-slate-800">${escapeHtml(cat)}</span>
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs text-slate-500">R$</span>
+        <input type="number" value="${val}" onchange="updateMeta('${escapeHtml(cat)}', this.value)" class="w-24 text-sm text-right px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg" />
+      </div>
+    </div>`).join('');
+}
+function updateMeta(cat, val) {
+  state.metas[cat] = Math.max(0, parseFloat(val) || 0);
+  saveState(); renderAll(); showToast(`Meta de ${cat} atualizada!`);
+}
+
+// =========================================================
+// REGRAS
+// =========================================================
+function renderRegras() {
+  const container = document.getElementById('regras-list');
+  container.innerHTML = state.regras.map((r, idx) => `
+    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200">
+      <strong class="text-brand-700">${escapeHtml(r.keyword)}</strong> &rarr; ${escapeHtml(r.category)}
+      <button onclick="deleteRegra(${idx})" class="ml-1 text-slate-400 hover:text-rose-600">&times;</button>
+    </span>`).join('');
+}
+function addRegra(e) {
+  e.preventDefault();
+  const keyword = document.getElementById('regra-keyword').value.trim().toUpperCase();
+  const category = document.getElementById('regra-categoria').value;
+  state.regras.push({ keyword, category });
+  saveState(); e.target.reset(); renderAll(); showToast(`Regra: ${keyword} → ${category}`);
+}
+function deleteRegra(idx) { state.regras.splice(idx, 1); saveState(); renderAll(); }
+
+// =========================================================
+// PATRIMÔNIO
+// =========================================================
+function renderPatrimonio() {
+  const total = state.ativos.reduce((s, a) => s + a.valor, 0);
+  document.getElementById('patrimonio-total').textContent = formatBRL(total);
+  document.getElementById('ativos-list').innerHTML = state.ativos.map(a => `
+    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex items-center justify-between">
+      <div><p class="text-sm font-semibold text-slate-800">${escapeHtml(a.nome)}</p>
+      <p class="text-lg font-bold text-emerald-600 mt-1">${formatBRL(a.valor)}</p></div>
+      <button onclick="deleteAtivo('${a.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+    </div>`).join('');
+}
+function addAtivo(e) {
+  e.preventDefault();
+  const nome = document.getElementById('ativo-nome').value.trim();
+  const valor = parseFloat(document.getElementById('ativo-valor').value);
+  pushUndo(state, 'ativo adicionado');
+  state.ativos.push({ id: 'a_' + Date.now(), nome, valor });
+  saveState(); e.target.reset(); renderAll(); showToast('Ativo adicionado!', true);
+}
+function deleteAtivo(id) {
+  pushUndo(state, 'ativo excluído');
+  state.ativos = state.ativos.filter(a => a.id !== id);
+  saveState(); renderAll(); showToast('Ativo removido.', true);
+}
+
+// =========================================================
+// CSV, RESET E INICIALIZAÇÃO
+// =========================================================
+function exportCSV() {
+  const header = ['Data','Descrição','Categoria','Tipo','Pagamento','Valor'];
+  const rows = state.transactions.map(t => [t.date, `"${String(t.desc).replace(/"/g, '""')}"`, t.category, t.type, t.method, t.amount.toFixed(2).replace('.', ',')]);
+  const csv = '\uFEFF' + [header.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `finauto_lancamentos_${getSelectedMonth()}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('CSV exportado!');
+}
+function resetState() {
+  if (!confirm('Isso apagará seus dados e restaurará o exemplo. Continuar?')) return;
+  pushUndo(state, 'reset aplicado');
+  state = defaultState(); saveState(); renderAll();
+  showToast('Dados restaurados.', true);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  initMonthFilters();
+  renderAll();
+});
