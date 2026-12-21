@@ -1,63 +1,67 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FinAuto v2</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://unpkg.com/lucide@latest"></script>
-</head>
-<body class="bg-slate-50 text-slate-900 p-4">
-<div class="max-w-5xl mx-auto space-y-4">
-  <h1 class="text-xl font-bold">FinAuto v2</h1>
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-    <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Receitas</div><div id="k-receitas" class="text-xl font-bold">R$ 0,00</div></div>
-    <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Despesas</div><div id="k-despesas" class="text-xl font-bold">R$ 0,00</div></div>
-    <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Saldo</div><div id="k-saldo" class="text-xl font-bold">R$ 0,00</div></div>
-    <div class="bg-white p-4 rounded-xl border"><div class="text-xs text-slate-500">Sobrevivência</div><div id="k-sobrev" class="text-xl font-bold">0 meses</div></div>
-  </div>
-  <div class="bg-white p-4 rounded-xl border">
-    <h2 class="font-semibold mb-2">Novo lançamento</h2>
-    <input id="in" placeholder='Ex: Almoço 45,50 débito' class="w-full px-3 py-2 border rounded-lg mb-2">
-    <button onclick="add()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Lançar</button>
-  </div>
-  <div class="bg-white p-4 rounded-xl border">
-    <h2 class="font-semibold mb-2">Lançamentos</h2>
-    <table class="w-full text-sm"><tbody id="tb"></tbody></table>
-  </div>
-</div>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinAuto</title><script src="https://cdn.tailwindcss.com"></script><script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="https://unpkg.com/lucide@latest"></script><style>body{font-family:system-ui,-apple-system,sans-serif}.no-sb::-webkit-scrollbar{display:none}</style><script>tailwind.config={theme:{extend:{colors:{brand:{50:'#eef2ff',100:'#e0e7ff',600:'#4f46e5',700:'#4338ca'}}}}}</script></head><body class="bg-slate-50 text-slate-900 min-h-screen">
+<div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 text-sm"><span id="tmsg">Ok</span><button id="tundo" onclick="undo()" class="hidden ml-2 text-xs underline text-indigo-300">Desfazer</button></div>
+<header class="bg-white border-b sticky top-0 z-30"><div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2"><div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold">F</div><div><h1 class="text-base font-bold leading-none">FinAuto <button onclick="editName()" class="text-xs font-normal text-slate-400 underline"><span id="pname">Sem nome</span></button></h1><p class="text-[11px] text-slate-500">Planilha Financeira</p></div></div>
+<form id="sform" class="flex-1 max-w-md flex gap-2"><input id="sin" placeholder='Ex: "Almoço 45,50 débito" ou "Celular 3000 10x crédito"' class="flex-1 px-3 py-2 text-sm bg-slate-50 border rounded-xl"><button class="px-3 py-2 bg-brand-600 text-white text-sm font-medium rounded-xl">Lançar</button></form>
+<div class="flex items-center gap-1.5"><select id="mf" onchange="render()" class="text-xs bg-slate-50 border rounded-xl px-2 py-2"></select><button onclick="expCSV()" class="p-2 bg-slate-100 rounded-xl text-xs" title="CSV">CSV</button><button onclick="expBK()" class="p-2 bg-slate-100 rounded-xl" title="Backup JSON">💾</button><button onclick="impBK()" class="p-2 bg-slate-100 rounded-xl" title="Importar JSON">📤</button><button onclick="resetAll()" class="p-2 bg-slate-100 rounded-xl" title="Reset">↺</button></div></div>
+<nav class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto no-sb text-sm">
+<button data-tab="dash" onclick="go('dash')" class="tab px-3 py-2 border-b-2 border-brand-600 text-brand-600 font-medium whitespace-nowrap">Dashboard</button>
+<button data-tab="tx" onclick="go('tx')" class="tab px-3 py-2 border-b-2 border-transparent text-slate-600 whitespace-nowrap">Lançamentos</button>
+<button data-tab="rec" onclick="go('rec')" class="tab px-3 py-2 border-b-2 border-transparent text-slate-600 whitespace-nowrap">Recorrentes</button>
+<button data-tab="reg" onclick="go('reg')" class="tab px-3 py-2 border-b-2 border-transparent text-slate-600 whitespace-nowrap">Regras</button>
+<button data-tab="pat" onclick="go('pat')" class="tab px-3 py-2 border-b-2 border-transparent text-slate-600 whitespace-nowrap">Patrimônio</button></nav></header>
+<main class="max-w-7xl mx-auto px-4 py-5">
+<section id="s-dash" class="space-y-5">
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+<div class="bg-white p-4 rounded-2xl border"><div class="text-[11px] uppercase text-slate-500">Receitas</div><p id="k-rec" class="text-xl font-bold mt-1">R$ 0,00</p></div>
+<div class="bg-white p-4 rounded-2xl border"><div class="text-[11px] uppercase text-slate-500">Despesas</div><p id="k-desp" class="text-xl font-bold mt-1">R$ 0,00</p><p id="k-fat" class="text-[11px] text-slate-500 mt-1"></p></div>
+<div class="bg-white p-4 rounded-2xl border"><div class="text-[11px] uppercase text-slate-500">Saldo</div><p id="k-sal" class="text-xl font-bold mt-1">R$ 0,00</p><p id="k-taxa" class="text-[11px] text-slate-500 mt-1"></p></div>
+<div class="bg-white p-4 rounded-2xl border"><div class="text-[11px] uppercase text-slate-500">Sobrevivência</div><p id="k-sob" class="text-xl font-bold mt-1">0 meses</p></div></div>
+<div class="bg-brand-50 border border-brand-100 rounded-2xl p-4"><div class="text-xs font-semibold text-brand-700">Resumo Inteligente</div><p id="alert" class="text-sm text-brand-700 mt-1">—</p></div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+<div class="bg-white p-4 rounded-2xl border"><h3 class="font-semibold mb-2 text-sm">Despesas por categoria</h3><div class="h-60"><canvas id="c1"></canvas></div></div>
+<div class="bg-white p-4 rounded-2xl border"><h3 class="font-semibold mb-2 text-sm">Projeção 6 meses</h3><div class="h-60"><canvas id="c2"></canvas></div></div></div>
+<div class="bg-white p-4 rounded-2xl border"><h3 class="font-semibold mb-3 text-sm">Semáforo de Orçamento</h3><div id="sem" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div></div></section>
+<section id="s-tx" class="hidden space-y-4"><div class="bg-white p-4 rounded-2xl border"><div class="flex flex-wrap justify-between gap-2 mb-3"><h2 class="font-bold">Lançamentos</h2><div class="flex gap-2"><input id="q" placeholder="Buscar..." oninput="renderTx()" class="text-sm px-2 py-1.5 border rounded-lg"><select id="ft" onchange="renderTx()" class="text-sm px-2 py-1.5 border rounded-lg"><option value="todos">Todos</option><option value="receita">Receitas</option><option value="despesa">Despesas</option></select></div></div><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-xs text-slate-500 border-b"><tr><th class="text-left py-2">Data</th><th class="text-left">Descrição</th><th class="text-left">Categoria</th><th class="text-left">Pgto</th><th class="text-right">Valor</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div></section>
+<section id="s-rec" class="hidden space-y-4"><div class="bg-white p-4 rounded-2xl border"><div class="flex justify-between gap-2 mb-3"><h2 class="font-bold">Recorrentes</h2><button onclick="applyRec()" class="px-3 py-2 bg-emerald-600 text-white text-sm rounded-xl">Lançar fixos no mês</button></div><form onsubmit="addRec(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-3 p-2 bg-slate-50 rounded-xl"><input id="rdesc" required placeholder="Descrição" class="sm:col-span-2 text-sm px-2 py-2 border rounded-lg"><input id="rval" required type="number" step="0.01" placeholder="Valor" class="text-sm px-2 py-2 border rounded-lg"><select id="rtipo" class="text-sm px-2 py-2 border rounded-lg"><option value="despesa">Despesa</option><option value="receita">Receita</option></select><button class="px-3 py-2 bg-brand-600 text-white text-sm rounded-lg">Adicionar</button></form><div id="rlist" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"></div></div>
+<div class="bg-white p-4 rounded-2xl border"><h2 class="font-bold mb-3">Metas por categoria</h2><div id="mlist" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div></div></section>
+<section id="s-reg" class="hidden space-y-4"><div class="bg-white p-4 rounded-2xl border"><h2 class="font-bold mb-3">Regras de categorização</h2><form onsubmit="addRule(event)" class="flex flex-wrap gap-2 mb-3 p-2 bg-slate-50 rounded-xl"><input id="rk" required placeholder="Palavra-chave" class="flex-1 text-sm px-2 py-2 border rounded-lg"><select id="rc" class="text-sm px-2 py-2 border rounded-lg"><option>Alimentação</option><option>Transporte</option><option>Moradia</option><option>Lazer</option><option>Saúde</option><option>Assinaturas</option><option>Compras</option><option>Educação</option><option>Salário</option><option>Outros</option></select><button class="px-3 py-2 bg-brand-600 text-white text-sm rounded-lg">Adicionar</button></form><div id="rulist" class="flex flex-wrap gap-2"></div></div></section>
+<section id="s-pat" class="hidden space-y-4"><div class="grid grid-cols-1 md:grid-cols-3 gap-3"><div class="bg-white p-4 rounded-2xl border"><div class="text-xs uppercase text-slate-500">Patrimônio</div><p id="ptot" class="text-2xl font-bold mt-1">R$ 0,00</p></div><div class="bg-white p-4 rounded-2xl border md:col-span-2"><form onsubmit="addAtv(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2"><input id="anome" required placeholder="Ativo" class="sm:col-span-2 text-sm px-2 py-2 border rounded-lg"><input id="aval" required type="number" step="0.01" placeholder="Valor" class="text-sm px-2 py-2 border rounded-lg"><button class="px-3 py-2 bg-brand-600 text-white text-sm rounded-lg">Salvar</button></form></div></div><div class="bg-white p-4 rounded-2xl border"><h3 class="font-semibold mb-3 text-sm">Meus ativos</h3><div id="alist" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div></div></section></main>
 <script>
-const KEY='finauto_v2';
-let state=JSON.parse(localStorage.getItem(KEY)||'null')||{
-  tx:[
-    {d:new Date().toISOString().slice(0,10),desc:'Salário',cat:'Salário',type:'receita',amt:5800},
-    {d:new Date().toISOString().slice(0,10),desc:'Aluguel',cat:'Moradia',type:'despesa',amt:1600}
-  ],ativos:[{nome:'Reserva',val:18500}]
-};
+const K='finauto_v3',PK='finauto_name',BK='finauto_bk';
+const cM=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const aM=(k,o)=>{const[y,m]=k.split('-').map(Number);const d=new Date(y,m-1+o,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const lD=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m,0).getDate()};
+const fML=k=>{const[y,m]=k.split('-').map(Number);return['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][m-1]+'/'+y};
 const f=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function add(){
-  const s=document.getElementById('in').value.trim(); if(!s)return;
-  const vm=s.match(/(\d+(?:[.,]\d{1,2})?)/); if(!vm){alert('Sem valor');return;}
-  const amt=parseFloat(vm[1].replace(',','.'));
-  const rec=/sal[aá]rio|recebi/i.test(s);
-  state.tx.push({d:new Date().toISOString().slice(0,10),desc:s.replace(vm[0],'').trim()||'Item',cat:rec?'Salário':'Outros',type:rec?'receita':'despesa',amt});
-  save();render();document.getElementById('in').value='';
-}
-function save(){localStorage.setItem(KEY,JSON.stringify(state));}
-function render(){
-  const m=new Date().toISOString().slice(0,7);
-  const tx=state.tx.filter(t=>t.d.startsWith(m));
-  const r=tx.filter(t=>t.type==='receita').reduce((s,t)=>s+t.amt,0);
-  const d=tx.filter(t=>t.type==='despesa').reduce((s,t)=>s+t.amt,0);
-  const pat=state.ativos.reduce((s,a)=>s+a.val,0);
-  document.getElementById('k-receitas').textContent=f(r);
-  document.getElementById('k-despesas').textContent=f(d);
-  document.getElementById('k-saldo').textContent=f(r-d);
-  document.getElementById('k-sobrev').textContent=(pat/(d||2500)).toFixed(1)+' meses';
-  document.getElementById('tb').innerHTML=tx.map(t=>`<tr class="border-b"><td class="py-2">${t.d}</td><td>${t.desc}</td><td>${t.cat}</td><td class="text-right ${t.type==='receita'?'text-emerald-600':'text-rose-600'}">${f(t.amt)}</td></tr>`).join('');
-}
-render();
-</script>
-</body>
-</html>
+const sd=(k,d)=>k+'-'+String(Math.min(Math.max(1,d),lD(k))).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const def=()=>{const c=cM();return{tx:[{id:'t1',d:c+'-05',desc:'Salário',cat:'Salário',tp:'receita',pg:'Pix',amt:5800},{id:'t2',d:c+'-06',desc:'Aluguel',cat:'Moradia',tp:'despesa',pg:'Pix',amt:1600},{id:'t3',d:c+'-08',desc:'Supermercado',cat:'Alimentação',tp:'despesa',pg:'Débito',amt:680.5},{id:'t4',d:c+'-10',desc:'Uber',cat:'Transporte',tp:'despesa',pg:'Crédito',amt:32.9}],rec:[{id:'r1',desc:'Salário',cat:'Salário',tp:'receita',amt:5800},{id:'r2',desc:'Aluguel',cat:'Moradia',tp:'despesa',amt:1600}],metas:{'Moradia':1900,'Alimentação':1000,'Transporte':350,'Lazer':400,'Assinaturas':150,'Compras':500},regras:[{k:'UBER',c:'Transporte'},{k:'IFOOD',c:'Alimentação'},{k:'ALUGUEL',c:'Moradia'},{k:'NETFLIX',c:'Assinaturas'},{k:'SALARIO',c:'Salário'},{k:'SALÁRIO',c:'Salário'}],ativos:[{id:'a1',nome:'Reserva',val:18500}]}};
+let st=(()=>{try{const r=localStorage.getItem(K);return r?JSON.parse(r):def()}catch(e){return def()}})();
+const save=()=>localStorage.setItem(K,JSON.stringify(st));
+let undoS=null;
+const pushUndo=(s,l)=>undoS={s:JSON.parse(JSON.stringify(s)),l};
+function undo(){if(!undoS)return;st=undoS.s;save();toast('Desfeito: '+undoS.l);undoS=null;document.getElementById('tundo').classList.add('hidden');render()}
+function toast(m,u){const t=document.getElementById('toast');document.getElementById('tmsg').textContent=m;document.getElementById('tundo').classList.toggle('hidden',!u);t.classList.remove('hidden');clearTimeout(window._t);window._t=setTimeout(()=>t.classList.add('hidden'),u?6000:3000)}
+const name=()=>localStorage.getItem(PK)||'';
+function editName(){const n=prompt('Nome:',name());if(n===null)return;localStorage.setItem(PK,n.trim());document.getElementById('pname').textContent=n.trim()||'Sem nome'}
+function expBK(){const p={app:'FinAuto',exportedAt:new Date().toISOString(),name:name(),state:st};const b=new Blob([JSON.stringify(p,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='finauto_backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(u);localStorage.setItem(BK,new Date().toISOString());toast('Backup exportado!')}
+function impBK(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);const s=p.state||p;if(!Array.isArray(s.tx)){toast('Backup inválido');return}if(!confirm('Importar backup? Substitui os dados atuais.'))return;pushUndo(st,'importação');st={...def(),...s};save();if(p.name){localStorage.setItem(PK,p.name);document.getElementById('pname').textContent=p.name}render();toast('Backup importado!',true)}catch(e){toast('JSON inválido')}};r.readAsText(f)};i.click()}
+function go(t){['dash','tx','rec','reg','pat'].forEach(x=>document.getElementById('s-'+x).classList.toggle('hidden',x!==t));document.querySelectorAll('.tab').forEach(b=>{const a=b.dataset.tab===t;b.classList.toggle('border-brand-600',a);b.classList.toggle('text-brand-600',a);b.classList.toggle('border-transparent',!a);b.classList.toggle('text-slate-600',!a)});render()}
+function initM(){const c=cM();const o=[];for(let i=-2;i<=6;i++)o.push(aM(c,i));document.getElementById('mf').innerHTML=o.map(m=>'<option value="'+m+'"'+(m===c?' selected':'')+'>'+fML(m)+'</option>').join('')}
+const getM=()=>document.getElementById('mf').value||cM();
+function catTxt(t){const u=t.toUpperCase();for(const r of st.regras)if(u.includes(r.k.toUpperCase()))return r.c;return 'Outros'}
+function parse(raw,base){const t=raw.trim();const pm=t.match(/(\d+)\s*(?:x|vezes)\b/i);const parc=pm?Math.min(Math.max(parseInt(pm[1],10),1),24):1;let day=new Date().getDate();const ts=t.replace(/(\d+)\s*(?:x|vezes)\b/ig,'');const dm=ts.match(/\bdia\s+(\d{1,2})\b/i);if(dm)day=parseInt(dm[1],10);day=Math.min(Math.max(1,day),lD(base));const cv=ts.replace(/\bR\$\s*/gi,'').replace(/\bdia\s+\d{1,2}\b/gi,'');const vm=cv.match(/(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/);if(!vm)return{err:'Sem valor'};let vs=vm[1];if(vs.includes(','))vs=vs.replace(/\./g,'').replace(',','.');const amt=parseFloat(vs);if(!isFinite(amt)||amt<=0)return{err:'Valor inválido'};let pg='Pix';if(/cr[eé]dito|cart[aã]o/i.test(t))pg='Crédito';else if(/d[eé]bito/i.test(t))pg='Débito';else if(/dinheiro/i.test(t))pg='Dinheiro';const c=catTxt(t);const rec=/sal[aá]rio|recebi|freela|dividendos|reembolso|cashback/i.test(t)||c==='Salário';const tp=rec?'receita':'despesa';let desc=t.replace(vm[0],'').replace(/(\d+)\s*(?:x|vezes)\b/ig,'').replace(/\b(cr[eé]dito|d[eé]bito|pix|dinheiro|cart[aã]o|r\$)\b/ig,'').replace(/\bdia\s+\d{1,2}\b/gi,'').replace(/\s{2,}/g,' ').trim();if(!desc)desc=c;desc=desc[0].toUpperCase()+desc.slice(1);return{parc,day,amt,pg,c,tp,desc}}
+document.getElementById('sform').addEventListener('submit',e=>{e.preventDefault();const raw=document.getElementById('sin').value.trim();if(!raw)return;const base=getM();const r=parse(raw,base);if(r.err){toast(r.err);return}const vp=r.amt/r.parc;pushUndo(st,'lançamento');for(let i=0;i<r.parc;i++){const mk=aM(base,i);st.tx.push({id:'t_'+Date.now()+'_'+i,d:sd(mk,r.day),desc:r.parc>1?r.desc+' ('+(i+1)+'/'+r.parc+')':r.desc,cat:r.c,tp:r.tp,pg:r.pg,amt:Number(vp.toFixed(2))})}save();document.getElementById('sin').value='';render();toast(r.parc>1?'Lançado '+r.parc+'x de '+f(vp):'Lançado '+f(r.amt),true)});
+let ch1=null,ch2=null;
+function render(){const m=getM();const tx=st.tx.filter(t=>t.d.startsWith(m));const rec=tx.filter(t=>t.tp==='receita').reduce((s,t)=>s+t.amt,0);const desp=tx.filter(t=>t.tp==='despesa').reduce((s,t)=>s+t.amt,0);const fc=tx.filter(t=>t.tp==='despesa'&&t.pg==='Crédito').reduce((s,t)=>s+t.amt,0);const sal=rec-desp;const taxa=rec>0?((sal/rec)*100).toFixed(0):0;const pat=st.ativos.reduce((s,a)=>s+a.val,0);const sob=(pat/(desp||2500)).toFixed(1);
+document.getElementById('k-rec').textContent=f(rec);document.getElementById('k-desp').textContent=f(desp);document.getElementById('k-fat').textContent='Cartão: '+f(fc);document.getElementById('k-sal').textContent=f(sal);document.getElementById('k-taxa').textContent='Poupança: '+taxa+'%';document.getElementById('k-sob').textContent=sob+' meses';
+const pc={};tx.filter(t=>t.tp==='despesa').forEach(t=>pc[t.cat]=(pc[t.cat]||0)+t.amt);
+let msg='Saldo previsto em '+fML(m)+': '+f(sal);const est=Object.entries(st.metas).filter(([c,l])=>(pc[c]||0)>=l);if(est.length)msg='Limite atingido em: '+est.map(e=>e[0]).join(', ');else if(sal>0)msg='Você está poupando '+taxa+'% este mês!';document.getElementById('alert').textContent=msg;
+chart1(pc,m);chart2(m);semaf(pc);renderTx();renderRec();renderMetas();renderRules();renderPat();document.getElementById('pname').textContent=name()||'Sem nome';lucide.createIcons()}
+function chart1(pc,cm){const l=Object.keys(pc),d=Object.values(pc);if(ch1)ch1.destroy();ch1=new Chart(document.getElementById('c1'),{type:'doughnut',data:{labels:l.length?l:['Sem despesas'],datasets:[{data:d.length?d:[1],backgroundColor:['#6366f1','#10b981','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#ec4899','#64748b'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{boxWidth:10,font:{size:10}}}}}})}
+function chart2(cm){const pl=[],pv=[];const fr=st.rec.filter(r=>r.tp==='receita').reduce((s,r)=>s+r.amt,0);const fd=st.rec.filter(r=>r.tp==='despesa').reduce((s,r)=>s+r.amt,0);let ac=0;for(let i=0;i<6;i++){const mk=aM(cm,i);pl.push(fML(mk));const tm=st.tx.filter(t=>t.d.startsWith(mk));let r=tm.filter(t=>t.tp==='receita').reduce((s,t)=>s+t.amt,0);let d=tm.filter(t=>t.tp==='despesa').reduce((s,t)=>s+t.amt,0);if(i>0&&r===0)r=fr;if(i>0&&d<fd)d+=fd;ac+=(r-d);pv.push(Number(ac.toFixed(2)))}if(ch2)ch2.destroy();ch2=new Chart(document.getElementById('c2'),{type:'line',data:{labels:pl,datasets:[{data:pv,borderColor:'#4f46e5',backgroundColor:'rgba(99,102,241,0.1)',fill:true,tension:0.35,pointRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'R$ '+v.toLocaleString('pt-BR'),font:{size:9}}}}}})}
+function semaf(pc){document.getElementById('sem').innerHTML=Object.entries(st.metas).map(([c,l])=>{const g=pc[c]||0;const rp=l>0?Math.round((g/l)*100):0;const p=Math.min(rp,100);let bc='bg-emerald-500',bd='text-emerald-700 bg-emerald-50';if(rp>=100){bc='bg-rose-500';bd='text-rose-700 bg-rose-50'}else if(rp>=80){bc='bg-amber-500';bd='text-amber-700 bg-amber-50'}return'<div class="p-3 rounded-xl bg-slate-50 border"><div class="flex justify-between mb-1"><span class="text-sm font-semibold">'+esc(c)+'</span><span class="text-xs font-bold px-2 rounded-full '+bd+'">'+rp+'%</span></div><div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full '+bc+'" style="width:'+p+'%"></div></div><div class="flex justify-between text-[11px] text-slate-500 mt-1"><span>'+f(g)+'</span><span>Meta: '+f(l)+'</span></div></div>'}).join('')}
+function renderTx(){const m=getM();const q=(document.getElementById('q').value||'').toLowerCase();const ft=document.getElementById('ft').value;const list=st.tx.filter(t=>t.d.startsWith(m)).filter(t=>ft==='todos'||t.tp===ft).filter(t=>t.desc.toLowerCase().includes(q)||t.cat.toLowerCase().includes(q)).sort((a,b)=>b.d.localeCompare(a.d));const tb=document.getElementById('tb');if(!list.length){tb.innerHTML='<tr><td colspan="6" class="text-center py-6 text-slate-400 text-sm">Nenhum lançamento.</td></tr>';return}tb.innerHTML=list.map(t=>'<tr class="border-b hover:bg-slate-50"><td class="py-2 text-xs text-slate-500">'+t.d.split('-').reverse().join('/')+'</td><td class="text-sm">'+esc(t.desc)+'</td><td><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100">'+esc(t.cat)+'</span></td><td class="text-xs">'+esc(t.pg)+'</td><td class="text-right font-semibold '+(t.tp==='receita'?'text-emerald-600':'text-rose-600')+'">'+(t.tp==='receita'?'+':'-')+' '+f(t.amt)+'</td><td class="text-center"><button onclick="delTx(\''+t.id+'\')" class="text-slate-400 hover:text-rose-600 text-xs">✕</button></td></tr>').join('')}
+function delTx(id){pushUndo(st,'exclusão');st.tx=st.tx.filter(t=>t.id!==id);save();render();toast('Removido',true)}
+function renderRec(){document.getElementById('rlist').innerHTML=st.rec.map(r=>'<div class="p-3 rounded-xl border bg-slate-50/60 flex justify-between"><div><p class="text-sm font-semibold">'+esc(r.desc)+'</p><p class="text-xs text-slate-500">'+esc(r.cat)+' • '+f(r.amt)+'</p></div><button onclick="delRec(\''+r.id+'\')" class="text-slate-400 hover:text
