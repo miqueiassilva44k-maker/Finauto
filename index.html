@@ -28,12 +28,13 @@
       </form>
 
       <div class="flex items-center gap-1.5">
-        <select id="month" onchange="renderAll()" class="text-xs bg-slate-50 border rounded-xl px-2 py-2"></select>
-        <button id="theme-btn" onclick="toggleTheme()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Alternar tema">🌙</button>
-        <button onclick="importBkp()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Importar backup JSON">📤</button>
-        <button onclick="resetAll()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Restaurar exemplo">↺</button>
+  <select id="month" onchange="renderAll()" class="text-xs bg-slate-50 border rounded-xl px-2 py-2"></select>
+  <button onclick="exportCSV()" class="px-2.5 py-2 bg-slate-100 rounded-xl text-xs font-medium" title="Exportar CSV">CSV</button>
+  <button id="theme-btn" onclick="toggleTheme()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Alternar tema">🌙</button>
+  <button onclick="exportBkp()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Exportar backup JSON">💾</button>
+  <button onclick="importBkp()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Importar backup JSON">📤</button>
+  <button onclick="resetAll()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Restaurar exemplo">↺</button>
       </div>
-    </div>
 
     <nav class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto text-sm">
       <button data-tab="dash" onclick="switchTab('dash')" class="tab-btn px-3 py-2 border-b-2 border-brand-600 text-brand-600 font-medium whitespace-nowrap">Dashboard</button>
