@@ -1,5 +1,10 @@
 (function(){
   const TKEY='finauto_theme';
+  if(!document.querySelector('link[href="theme.css"]')){
+    const l=document.createElement('link');
+    l.rel='stylesheet'; l.href='theme.css';
+    document.head.appendChild(l);
+  }
   function apply(t){
     document.documentElement.classList.toggle('dark', t==='dark');
     const b=document.getElementById('theme-btn');
