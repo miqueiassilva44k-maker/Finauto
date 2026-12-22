@@ -7,23 +7,13 @@ const fBRL=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BR
 const safeD=(k,d)=>k+'-'+String(Math.min(Math.max(1,d),lastD(k))).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const defState=()=>{const c=curM();return{
- tx:[
-  {id:'t1',d:c+'-05',desc:'Salário Mensal',cat:'Salário',tp:'receita',pg:'Pix',amt:5800},
-  {id:'t2',d:c+'-06',desc:'Aluguel',cat:'Moradia',tp:'despesa',pg:'Pix',amt:1600},
-  {id:'t3',d:c+'-08',desc:'Supermercado',cat:'Alimentação',tp:'despesa',pg:'Débito',amt:680.5},
-  {id:'t4',d:c+'-10',desc:'Uber Centro',cat:'Transporte',tp:'despesa',pg:'Crédito',amt:32.9},
-  {id:'t5',d:c+'-12',desc:'Netflix & Spotify',cat:'Assinaturas',tp:'despesa',pg:'Crédito',amt:79.8}
- ],
- rec:[
-  {id:'r1',desc:'Salário Mensal',cat:'Salário',tp:'receita',amt:5800},
-  {id:'r2',desc:'Aluguel',cat:'Moradia',tp:'despesa',amt:1600},
-  {id:'r3',desc:'Internet Fibra',cat:'Moradia',tp:'despesa',amt:119.9}
- ],
- metas:{'Moradia':1900,'Alimentação':1000,'Transporte':350,'Lazer':400,'Assinaturas':150,'Compras':500,'Saúde':300},
+const defState=()=>({
+ tx:[],
+ rec:[],
+ metas:{'Moradia':0,'Alimentação':0,'Transporte':0,'Lazer':0,'Assinaturas':0,'Compras':0,'Saúde':0},
  regras:[{k:'UBER',c:'Transporte'},{k:'IFOOD',c:'Alimentação'},{k:'MERCADO',c:'Alimentação'},{k:'ALUGUEL',c:'Moradia'},{k:'NETFLIX',c:'Assinaturas'},{k:'SALARIO',c:'Salário'},{k:'SALÁRIO',c:'Salário'}],
- ativos:[{id:'a1',nome:'Reserva Tesouro Selic',val:18500},{id:'a2',nome:'CDB 100% CDI',val:6200}]
-}};
+ ativos:[]
+});
 
 let state=(()=>{try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):defState()}catch(e){return defState()}})();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
