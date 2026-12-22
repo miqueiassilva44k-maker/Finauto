@@ -29,8 +29,7 @@
 
       <div class="flex items-center gap-1.5">
         <select id="month" onchange="renderAll()" class="text-xs bg-slate-50 border rounded-xl px-2 py-2"></select>
-        <button onclick="exportCSV()" class="px-2.5 py-2 bg-slate-100 rounded-xl text-xs font-medium" title="Exportar CSV">CSV</button>
-        <button onclick="exportBkp()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Exportar backup JSON">💾</button>
+        <button id="theme-btn" onclick="toggleTheme()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Alternar tema">🌙</button>
         <button onclick="importBkp()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Importar backup JSON">📤</button>
         <button onclick="resetAll()" class="p-2 bg-slate-100 rounded-xl text-xs" title="Restaurar exemplo">↺</button>
       </div>
