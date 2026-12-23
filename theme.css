@@ -18,3 +18,12 @@
 .dark .bg-emerald-50 { background:#064e3b !important; }
 .dark .bg-rose-50 { background:#4c0519 !important; }
 .dark .bg-amber-50 { background:#451a03 !important; }
+.bg-amber-50\/40, tr.bg-amber-50 { background:#fde68a !important; box-shadow: inset 4px 0 0 #f59e0b !important; }
+.bg-amber-50\/40 td:nth-child(1), tr.bg-amber-50 td:nth-child(1) { color:#92400e !important; font-weight:600; }
+.bg-amber-50\/40 td:nth-child(2), tr.bg-amber-50 td:nth-child(2) { color:#78350f !important; font-weight:700; }
+.bg-amber-50\/40 .bg-amber-100, tr.bg-amber-50 .bg-amber-100 { background:#f59e0b !important; color:#fff !important; font-weight:800 !important; }
+.dark .bg-amber-50\/40, .dark tr.bg-amber-50 { background:linear-gradient(90deg,rgba(245,158,11,.35),rgba(245,158,11,.12)) !important; box-shadow:inset 4px 0 0 #fbbf24, inset 0 0 0 1px rgba(251,191,36,.45) !important; }
+.dark .bg-amber-50\/40 td:nth-child(1), .dark tr.bg-amber-50 td:nth-child(1) { color:#fcd34d !important; }
+.dark .bg-amber-50\/40 td:nth-child(2), .dark tr.bg-amber-50 td:nth-child(2) { color:#fef3c7 !important; }
+.dark .bg-amber-50\/40 .bg-amber-100, .dark tr.bg-amber-50 .bg-amber-100 { background:#fbbf24 !important; color:#451a03 !important; font-weight:800 !important; box-shadow:0 0 8px rgba(251,191,36,.5); }
+.bg-amber-50\/40 button[title="Confirmar"] { background:#10b981 !important; color:#fff !important; padding:2px 8px !important; border-radius:6px !important; font-weight:700 !important; }
