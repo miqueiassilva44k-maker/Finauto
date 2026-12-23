@@ -27,3 +27,9 @@
 .dark .bg-amber-50\/40 td:nth-child(2), .dark tr.bg-amber-50 td:nth-child(2) { color:#fef3c7 !important; }
 .dark .bg-amber-50\/40 .bg-amber-100, .dark tr.bg-amber-50 .bg-amber-100 { background:#fbbf24 !important; color:#451a03 !important; font-weight:800 !important; box-shadow:0 0 8px rgba(251,191,36,.5); }
 .bg-amber-50\/40 button[title="Confirmar"] { background:#10b981 !important; color:#fff !important; padding:2px 8px !important; border-radius:6px !important; font-weight:700 !important; }
+.pend-box{background:#fffbeb!important;border:1px solid #fde68a!important;border-left:4px solid #f59e0b!important}
+.pend-box .pend-item{background:#fff!important;border:1px solid #f1f5f9!important;color:#0f172a!important}
+.dark .pend-box{background:#1e293b!important;border:1px solid #334155!important;border-left:4px solid #f59e0b!important}
+.dark .pend-box .pend-item{background:#0f172a!important;border:1px solid #334155!important;color:#f1f5f9!important}
+.pend-title{color:#92400e;font-weight:700;font-size:12px}
+.dark .pend-title{color:#fbbf24!important}
