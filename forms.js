@@ -15,7 +15,7 @@ function applyRec(){
   const m=getM(); let c=0;
   state.rec.forEach(r=>{
     if(!state.tx.some(t=>t.d.startsWith(m)&&t.desc===r.desc&&t.pg==='Auto')){
-      state.tx.push({id:'tr_'+Date.now()+'_'+c,d:safeD(m,1),desc:r.desc,cat:r.cat,tp:r.tp,pg:'Auto',amt:r.amt});
+      state.tx.push({id:'tr_'+Date.now()+'_'+c,d:safeD(m,r.dia||1),desc:r.desc,cat:r.cat,tp:r.tp,pg:'Auto',amt:r.amt});
       c++;
     }
   });
