@@ -33,3 +33,5 @@
 .dark .pend-box .pend-item{background:#0f172a!important;border:1px solid #334155!important;color:#f1f5f9!important}
 .pend-title{color:#92400e;font-weight:700;font-size:12px}
 .dark .pend-title{color:#fbbf24!important}
+.dark #pend-box > div > div{background:#0f172a!important;border-color:#334155!important;color:#f1f5f9!important}
+.dark #pend-box > div > div span.font-semibold{color:#f8fafc!important}
