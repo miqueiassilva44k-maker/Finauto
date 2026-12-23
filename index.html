@@ -97,12 +97,20 @@
           <h2 class="font-bold">Lançamentos Recorrentes</h2>
           <button onclick="applyRec()" class="px-3 py-2 bg-emerald-600 text-white text-sm rounded-xl">Lançar Fixos no Mês</button>
         </div>
-        <form onsubmit="addRec(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-3 p-2 bg-slate-50 rounded-xl">
-          <input id="rdesc" required placeholder="Ex: Aluguel, Salário" class="sm:col-span-2 text-sm px-2.5 py-2 border rounded-lg">
-          <input id="rval" required type="number" step="0.01" placeholder="Valor (R$)" class="text-sm px-2.5 py-2 border rounded-lg">
-          <input id="rday" type="number" min="1" max="31" placeholder="Dia (1-31)" class="text-sm px-2.5 py-2 border rounded-lg w-24">
-          <select id="rtipo" class="text-sm px-2.5 py-2 border rounded-lg"><option value="despesa">Despesa</option><option value="receita">Receita</option></select>
-          <button class="px-3 py-2 bg-brand-600 text-white text-sm rounded-lg">Adicionar</button>
+        <form onsubmit="addRec(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2 mb-3 p-2 bg-slate-50 rounded-xl">
+  <input id="rdesc" required placeholder="Ex: Salário, Aluguel" class="sm:col-span-2 text-sm px-2.5 py-2 border rounded-lg">
+  <input id="rval" required type="number" step="0.01" placeholder="Valor (R$)" class="text-sm px-2.5 py-2 border rounded-lg">
+  <select id="rtipo" class="text-sm px-2.5 py-2 border rounded-lg">
+    <option value="despesa">Despesa</option>
+    <option value="receita">Receita</option>
+  </select>
+  <select id="rfreq" class="text-sm px-2.5 py-2 border rounded-lg" title="Frequência">
+    <option value="1">1x no mês</option>
+    <option value="2">2x no mês (dividir)</option>
+    <option value="3">2x no mês (repetir)</option>
+  </select>
+  <input id="rdias" placeholder="Dia(s): 15,30" class="text-sm px-2.5 py-2 border rounded-lg">
+  <button class="sm:col-span-6 px-3 py-2 bg-brand-600 text-white text-sm rounded-lg">Adicionar recorrente</button>
         </form>
         <div id="rlist" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"></div>
       </div>
