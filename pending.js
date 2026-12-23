@@ -54,8 +54,8 @@ function renderPendBox(txPend){
     if(anchor&&anchor.parentElement) anchor.parentElement.insertBefore(box, anchor.nextSibling);
     else dash.prepend(box);
   }
-  box.className='bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2';
-  box.innerHTML='<div class="text-xs font-bold text-amber-800">🔔 Pendentes do mês ('+txPend.length+') — Total '+fBRL(totPend)+'</div>'+
+  box.className='pend-box rounded-2xl p-4 space-y-2';
+  box.innerHTML='<div class="text-xs pend-title">🔔 Pendentes do mês ('+txPend.length+') — Total '+fBRL(totPend)+'</div>'+
     '<div class="space-y-1.5">'+txPend.map(t=>'<div class="flex justify-between items-center bg-white/80 p-2 rounded-xl border border-amber-100 text-xs gap-2"><div><span class="font-semibold">'+t.d.split('-').reverse().slice(0,2).join('/')+' • '+esc(t.desc)+'</span> <span class="'+(t.tp==='receita'?'text-emerald-600':'text-rose-600')+' font-bold">'+(t.tp==='receita'?'+':'-')+' '+fBRL(t.amt)+'</span></div><button onclick="confirmTx(\''+t.id+'\')" class="px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-[11px] font-medium shrink-0">✓ Confirmar</button></div>').join('')+'</div>';
 }
 window.renderAll=function(){
