@@ -1,5 +1,5 @@
 function renderRec(){
-  document.getElementById('rlist').innerHTML=state.rec.map(r=>'<div class="p-3 rounded-xl border bg-slate-50 flex justify-between items-center"><div><p class="text-sm font-semibold">'+esc(r.desc)+'</p><p class="text-xs text-slate-500">'+esc(r.cat)+' • '+fBRL(r.amt)+'</p></div><button onclick="delRec(\''+r.id+'\')" class="text-slate-400 hover:text-rose-600 text-xs">✕</button></div>').join('')||'<p class="text-xs text-slate-400">Nenhum recorrente.</p>';
+  document.getElementById('rlist').innerHTML=state.rec.map(r=>'<div class="p-3 rounded-xl border bg-slate-50 flex justify-between items-center"><div><p class="text-sm font-semibold">'+esc(r.desc)+'</p><p class="text-xs text-slate-500">'+esc(r.cat)+' • Dia '+(r.dia||1)+' • '+fBRL(r.amt)+'</p></div><button onclick="delRec(\''+r.id+'\')" class="text-slate-400 hover:text-rose-600 text-xs">✕</button></div>').join('')||'<p class="text-xs text-slate-400">Nenhum recorrente.</p>';
 }
 function addRec(e){
   e.preventDefault();
