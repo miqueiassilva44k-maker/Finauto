@@ -100,6 +100,7 @@
         <form onsubmit="addRec(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2 mb-3 p-2 bg-slate-50 rounded-xl">
           <input id="rdesc" required placeholder="Ex: Aluguel, Salário" class="sm:col-span-2 text-sm px-2.5 py-2 border rounded-lg">
           <input id="rval" required type="number" step="0.01" placeholder="Valor (R$)" class="text-sm px-2.5 py-2 border rounded-lg">
+          <input id="rday" type="number" min="1" max="31" placeholder="Dia (1-31)" class="text-sm px-2.5 py-2 border rounded-lg w-24">
           <select id="rtipo" class="text-sm px-2.5 py-2 border rounded-lg"><option value="despesa">Despesa</option><option value="receita">Receita</option></select>
           <button class="px-3 py-2 bg-brand-600 text-white text-sm rounded-lg">Adicionar</button>
         </form>
