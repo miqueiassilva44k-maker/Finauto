@@ -11,13 +11,17 @@ function recLabel(r){
   return 'Soma: '+fBRL(tot)+' ('+ps.map(p=>'Dia '+p.dia+': '+fBRL(p.val)).join(' + ')+')';
 }
 function updSum(){
-  const v1=parseFloat((document.getElementById('rval1')||{}).value)||0;
-  const v2=parseFloat((document.getElementById('rval2')||{}).value)||0;
-  const d1=(document.getElementById('rday1')||{}).value||15;
-  const d2=(document.getElementById('rday2')||{}).value||30;
-  const box=document.getElementById('rsum'); if(!box)return;
+  const g=id=>document.getElementById(id);
+  const v1=parseFloat((g('rval1')||{}).value)||0;
+  const v2=parseFloat((g('rval2')||{}).value)||0;
+  const d1=parseInt((g('rday1')||{}).value,10)||0;
+  const d2=parseInt((g('rday2')||{}).value,10)||0;
+  const box=g('rsum'); if(!box)return;
   const tot=v1+v2;
-  box.textContent='Soma total: '+fBRL(tot)+(v1>0&&v2>0?'  (Dia '+d1+': '+fBRL(v1)+' + Dia '+d2+': '+fBRL(v2)+')':v1>0?'  (Dia '+d1+': '+fBRL(v1)+')':'');
+  let det='';
+  if(v1>0&&d1>0) det+='Dia '+d1+': '+fBRL(v1);
+  if(v2>0&&d2>0) det+=(det?' + ':'')+'Dia '+d2+': '+fBRL(v2);
+  box.textContent='Soma total: '+fBRL(tot)+(det?'  ('+det+')':'');
 }
 function setupRecForm(){
   const old=document.getElementById('rdesc'); if(!old)return;
@@ -29,10 +33,10 @@ function setupRecForm(){
       <input id="rdesc" required placeholder="Ex: Salário, Aluguel" class="text-sm px-2.5 py-2 border rounded-lg">
       <select id="rtipo" class="text-sm px-2.5 py-2 border rounded-lg"><option value="receita">Receita</option><option value="despesa">Despesa</option></select>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 bg-white/40 rounded-xl border">
-      <input id="rday1" type="number" min="1" max="31" value="15" placeholder="Dia 1" class="text-sm px-2 py-1.5 border rounded-lg">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 rounded-xl border">
+      <input id="rday1" type="number" min="0" max="31" value="0" placeholder="Dia 1" class="text-sm px-2 py-1.5 border rounded-lg">
       <input id="rval1" type="number" step="0.01" required placeholder="Valor 1 (R$)" class="text-sm px-2 py-1.5 border rounded-lg">
-      <input id="rday2" type="number" min="1" max="31" value="30" placeholder="Dia 2 (opc.)" class="text-sm px-2 py-1.5 border rounded-lg">
+      <input id="rday2" type="number" min="0" max="31" value="0" placeholder="Dia 2 (opc.)" class="text-sm px-2 py-1.5 border rounded-lg">
       <input id="rval2" type="number" step="0.01" placeholder="Valor 2 (opcional)" class="text-sm px-2 py-1.5 border rounded-lg">
     </div>
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -66,11 +70,12 @@ function addRec(e){
   const g=id=>document.getElementById(id);
   const d=(g('rdesc').value||'').trim();
   const t=g('rtipo').value||'receita';
-  const d1=Math.min(31,Math.max(1,parseInt(g('rday1').value)||1));
+  const d1=parseInt(g('rday1').value,10)||0;
   const v1=parseFloat(g('rval1').value);
-  const d2=parseInt(g('rday2').value)||0;
+  const d2=parseInt(g('rday2').value,10)||0;
   const v2=parseFloat(g('rval2').value)||0;
   if(!d||!isFinite(v1)||v1<=0){toast('Informe descrição e Valor 1 válido');return false}
+  if(d1<1||d1>31){toast('Informe o Dia 1 (1 a 31)');return false}
   const parts=[{dia:d1,val:Number(v1.toFixed(2))}];
   if(v2>0){
     if(d2<1||d2>31){toast('Informe um Dia 2 válido (1 a 31)');return false}
@@ -87,7 +92,7 @@ function addRec(e){
     state.rec.push({id:'r_'+Date.now(),desc:d,cat:_safeCat(d),tp:t,amt,parts});
     toast('Recorrente adicionado');
   }
-  save(); e.target.reset(); g('rday1').value=15; g('rday2').value=30; updSum(); renderAll();
+  save(); e.target.reset(); updSum(); renderAll();
   return false;
 }
 function editRec(id){
@@ -95,9 +100,9 @@ function editRec(id){
   const ps=getParts(r);
   document.getElementById('rdesc').value=r.desc||'';
   document.getElementById('rtipo').value=r.tp||'receita';
-  document.getElementById('rday1').value=ps[0].dia||1;
-  document.getElementById('rval1').value=ps[0].val||'';
-  document.getElementById('rday2').value=ps[1]?ps[1].dia:30;
+  document.getElementById('rday1').value=ps[0]?ps[0].dia:0;
+  document.getElementById('rval1').value=ps[0]?ps[0].val:'';
+  document.getElementById('rday2').value=ps[1]?ps[1].dia:0;
   document.getElementById('rval2').value=ps[1]?ps[1].val:'';
   window._editRecId=id;
   document.getElementById('rbtn-save').textContent='Salvar alterações';
@@ -109,8 +114,6 @@ function cancelEditRec(silent){
   const b=document.getElementById('rbtn-save'); if(b)b.textContent='Adicionar recorrente';
   const c=document.getElementById('rbtn-cancel'); if(c)c.classList.add('hidden');
   const d=document.getElementById('rdesc'); if(d&&d.form)d.form.reset();
-  const d1=document.getElementById('rday1'); if(d1)d1.value=15;
-  const d2=document.getElementById('rday2'); if(d2)d2.value=30;
   updSum();
   if(!silent)toast('Edição cancelada');
 }
@@ -130,7 +133,7 @@ function applyRec(){
     });
   });
   save(); renderAll();
-  toast(added||updated?'Fixos aplicados em '+fML(m)+' ('+added+' novos, '+updated+' atualizados)':'Tudo já estava atualizado');
+  toast(added||updated?'Fixos aplicados em '+fML(m):'Tudo já estava atualizado');
 }
 function renderMetas(){document.getElementById('mlist').innerHTML=Object.entries(state.metas||{}).map(([c,v])=>'<div class="p-2.5 rounded-xl border flex justify-between items-center"><span class="text-xs font-medium">'+esc(c)+'</span><input type="number" value="'+v+'" onchange="upMeta(\''+esc(c)+'\',this.value)" class="w-20 text-xs text-right px-2 py-1 bg-slate-50 border rounded-lg"></div>').join('')}
 function upMeta(c,v){state.metas[c]=Math.max(0,parseFloat(v)||0);save();renderAll();toast('Meta atualizada')}
