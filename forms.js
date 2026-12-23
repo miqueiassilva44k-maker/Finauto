@@ -6,7 +6,8 @@ function addRec(e){
   const d=document.getElementById('rdesc').value.trim();
   const a=parseFloat(document.getElementById('rval').value);
   const t=document.getElementById('rtipo').value;
-  state.rec.push({id:'r_'+Date.now(),desc:d,cat:catRule(d),tp:t,amt:a});
+  const dia=Math.min(31,Math.max(1,parseInt(document.getElementById('rday').value)||1));
+state.rec.push({id:'r_'+Date.now(),desc:d,cat:catRule(d),tp:t,amt:a,dia});
   save(); e.target.reset(); renderAll(); toast('Recorrente adicionado');
 }
 function delRec(id){state.rec=state.rec.filter(r=>r.id!==id);save();renderAll();toast('Recorrente removido')}
