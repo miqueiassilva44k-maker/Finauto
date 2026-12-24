@@ -1,14 +1,9 @@
 function _safeCat(d){try{if(typeof catRule==='function')return catRule(d);if(typeof catTxt==='function')return catTxt(d)}catch(e){}return 'Outros'}
 function getParts(r){
-  if(r.parts&&r.parts.length)return r.parts.map(p=>({dia:Number(p.dia)||1,val:Number(p.val)||0}));
-  const dias=(r.dias&&r.dias.length)?r.dias:[r.dia||1];
+  if(r.parts&&r.parts.length)return r.parts.map(p=>({dia:(p.dia==null||p.dia===0)?0:Number(p.dia)||0,val:Number(p.val)||0}));
+  const dias=(r.dias&&r.dias.length)?r.dias:[r.dia||0];
   const val=r.mode==='split'?Number((r.amt/dias.length).toFixed(2)):r.amt;
-  return dias.map(d=>({dia:Number(d)||1,val:val}));
-}
-function recLabel(r){
-  const ps=getParts(r);
-  const tot=ps.reduce((s,p)=>s+p.val,0);
-  return 'Soma: '+fBRL(tot)+' ('+ps.map(p=>'Dia '+p.dia+': '+fBRL(p.val)).join(' + ')+')';
+  return dias.map(d=>({dia:Number(d)||0,val:val}));
 }
 function updSum(){
   const g=id=>document.getElementById(id);
@@ -19,8 +14,8 @@ function updSum(){
   const box=g('rsum'); if(!box)return;
   const tot=v1+v2;
   let det='';
-  if(v1>0&&d1>0) det+='Dia '+d1+': '+fBRL(v1);
-  if(v2>0&&d2>0) det+=(det?' + ':'')+'Dia '+d2+': '+fBRL(v2);
+  if(v1>0) det+=(d1>0?'Dia '+d1:'Sem dia')+': '+fBRL(v1);
+  if(v2>0) det+=(det?' + ':'')+(d2>0?'Dia '+d2:'Sem dia')+': '+fBRL(v2);
   box.textContent='Soma total: '+fBRL(tot)+(det?'  ('+det+')':'');
 }
 function setupRecForm(){
@@ -30,19 +25,19 @@ function setupRecForm(){
   form.className='space-y-2 mb-4 p-3 bg-slate-50 rounded-xl border';
   form.innerHTML=`
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <input id="rdesc" required placeholder="Ex: Salário, Aluguel" class="text-sm px-2.5 py-2 border rounded-lg">
+      <input id="rdesc" required placeholder="Ex: Salário, Aluguel, Wi-Fi" class="text-sm px-2.5 py-2 border rounded-lg">
       <select id="rtipo" class="text-sm px-2.5 py-2 border rounded-lg"><option value="receita">Receita</option><option value="despesa">Despesa</option></select>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 rounded-xl border">
-      <input id="rday1" type="number" min="0" max="31" value="0" placeholder="Dia 1" class="text-sm px-2 py-1.5 border rounded-lg">
+      <input id="rday1" type="number" min="0" max="31" value="" placeholder="Dia 1 (opcional)" class="text-sm px-2 py-1.5 border rounded-lg">
       <input id="rval1" type="number" step="0.01" required placeholder="Valor 1 (R$)" class="text-sm px-2 py-1.5 border rounded-lg">
-      <input id="rday2" type="number" min="0" max="31" value="0" placeholder="Dia 2 (opc.)" class="text-sm px-2 py-1.5 border rounded-lg">
+      <input id="rday2" type="number" min="0" max="31" value="" placeholder="Dia 2 (opcional)" class="text-sm px-2 py-1.5 border rounded-lg">
       <input id="rval2" type="number" step="0.01" placeholder="Valor 2 (opcional)" class="text-sm px-2 py-1.5 border rounded-lg">
     </div>
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div id="rsum" class="text-xs font-bold text-brand-700">Soma total: R$ 0,00</div>
       <div class="flex gap-2">
-        <button type="button" id="rbtn-cancel" onclick="cancelEditRec()" class="hidden px-3 py-1.5 bg-slate-200 text-xs rounded-lg">Cancelar</button>
+        <button type="button" id="rbtn-cancel" onclick="cancelEditRec()" class="hidden px-3 py-1.5 bg-slate-100 text-slate-800 text-xs font-medium rounded-lg border">Cancelar</button>
         <button type="submit" id="rbtn-save" class="px-4 py-2 bg-brand-600 text-white text-xs font-medium rounded-lg">Adicionar recorrente</button>
       </div>
     </div>`;
@@ -55,7 +50,7 @@ function renderRec(){
   el.innerHTML=(state.rec||[]).map(r=>{
     const ps=getParts(r);
     const tot=ps.reduce((s,p)=>s+p.val,0);
-    const det=ps.map(p=>'Dia '+p.dia+': '+fBRL(p.val)).join(' + ');
+    const det=ps.map(p=>(p.dia>0?'Dia '+p.dia:'Sem dia')+': '+fBRL(p.val)).join(' + ');
     return '<div class="p-3 rounded-xl border bg-slate-50 flex justify-between items-center gap-2">'+
       '<div><p class="text-sm font-semibold">'+esc(r.desc)+' <span class="text-brand-700 font-bold">• Total '+fBRL(tot)+'</span></p>'+
       '<p class="text-xs text-slate-500">'+esc(r.cat||'Outros')+' • '+det+'</p></div>'+
@@ -70,15 +65,15 @@ function addRec(e){
   const g=id=>document.getElementById(id);
   const d=(g('rdesc').value||'').trim();
   const t=g('rtipo').value||'receita';
-  const d1=parseInt(g('rday1').value,10)||0;
+  let d1=parseInt(g('rday1').value,10)||0;
   const v1=parseFloat(g('rval1').value);
-  const d2=parseInt(g('rday2').value,10)||0;
+  let d2=parseInt(g('rday2').value,10)||0;
   const v2=parseFloat(g('rval2').value)||0;
-  if(!d||!isFinite(v1)||v1<=0){toast('Informe descrição e Valor 1 válido');return false}
-  if(d1<1||d1>31){toast('Informe o Dia 1 (1 a 31)');return false}
+  if(!d||!isFinite(v1)||v1<=0){toast('Informe descrição e Valor 1');return false}
+  d1=(d1>=1&&d1<=31)?d1:0;
   const parts=[{dia:d1,val:Number(v1.toFixed(2))}];
   if(v2>0){
-    if(d2<1||d2>31){toast('Informe um Dia 2 válido (1 a 31)');return false}
+    d2=(d2>=1&&d2<=31)?d2:0;
     parts.push({dia:d2,val:Number(v2.toFixed(2))});
   }
   const amt=Number(parts.reduce((s,p)=>s+p.val,0).toFixed(2));
@@ -100,9 +95,9 @@ function editRec(id){
   const ps=getParts(r);
   document.getElementById('rdesc').value=r.desc||'';
   document.getElementById('rtipo').value=r.tp||'receita';
-  document.getElementById('rday1').value=ps[0]?ps[0].dia:0;
+  document.getElementById('rday1').value=(ps[0]&&ps[0].dia)?ps[0].dia:'';
   document.getElementById('rval1').value=ps[0]?ps[0].val:'';
-  document.getElementById('rday2').value=ps[1]?ps[1].dia:0;
+  document.getElementById('rday2').value=(ps[1]&&ps[1].dia)?ps[1].dia:'';
   document.getElementById('rval2').value=ps[1]?ps[1].val:'';
   window._editRecId=id;
   document.getElementById('rbtn-save').textContent='Salvar alterações';
