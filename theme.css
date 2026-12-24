@@ -37,3 +37,7 @@
 .dark #pend-box > div > div span.font-semibold{color:#f8fafc!important}
 .dark .bg-slate-200{background:#334155!important;color:#e2e8f0!important;border-color:#475569!important}
 .dark #rbtn-cancel{background:#334155!important;color:#e2e8f0!important;border-color:#475569!important}
+select.type-rec{color:#059669!important;font-weight:700;border-color:#10b981!important}
+select.type-desp{color:#e11d48!important;font-weight:700;border-color:#f43f5e!important}
+.dark select.type-rec{color:#34d399!important;border-color:#10b981!important}
+.dark select.type-desp{color:#fb7185!important;border-color:#f43f5e!important}
