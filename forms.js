@@ -1,4 +1,10 @@
 function _safeCat(d){try{if(typeof catRule==='function')return catRule(d);if(typeof catTxt==='function')return catTxt(d)}catch(e){}return 'Outros'}
+function styleTypeSel(){
+  const s=document.getElementById('rtipo'); if(!s)return;
+  s.classList.toggle('type-rec',s.value==='receita');
+  s.classList.toggle('type-desp',s.value==='despesa');
+  updSum();
+}
 function getParts(r){
   if(r.parts&&r.parts.length)return r.parts.map(p=>({dia:(p.dia==null||p.dia===0)?0:Number(p.dia)||0,val:Number(p.val)||0}));
   const dias=(r.dias&&r.dias.length)?r.dias:[r.dia||0];
@@ -12,11 +18,13 @@ function updSum(){
   const d1=parseInt((g('rday1')||{}).value,10)||0;
   const d2=parseInt((g('rday2')||{}).value,10)||0;
   const box=g('rsum'); if(!box)return;
+  const isRec=(g('rtipo')||{}).value!=='despesa';
   const tot=v1+v2;
   let det='';
   if(v1>0) det+=(d1>0?'Dia '+d1:'Sem dia')+': '+fBRL(v1);
   if(v2>0) det+=(det?' + ':'')+(d2>0?'Dia '+d2:'Sem dia')+': '+fBRL(v2);
-  box.textContent='Soma total: '+fBRL(tot)+(det?'  ('+det+')':'');
+  box.className='text-xs font-bold '+(isRec?'text-emerald-600':'text-rose-600');
+  box.textContent=(isRec?'Receita • + ':'Despesa • - ')+fBRL(tot)+(det?' ('+det+')':'');
 }
 function setupRecForm(){
   const old=document.getElementById('rdesc'); if(!old)return;
@@ -26,7 +34,7 @@ function setupRecForm(){
   form.innerHTML=`
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <input id="rdesc" required placeholder="Ex: Salário, Aluguel, Wi-Fi" class="text-sm px-2.5 py-2 border rounded-lg">
-      <select id="rtipo" class="text-sm px-2.5 py-2 border rounded-lg"><option value="receita">Receita</option><option value="despesa">Despesa</option></select>
+      <select id="rtipo" onchange="styleTypeSel()" class="text-sm px-2.5 py-2 border rounded-lg"><option value="receita">▲ Receita (entra)</option><option value="despesa">▼ Despesa (sai)</option></select>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2 rounded-xl border">
       <input id="rday1" type="number" min="0" max="31" value="" placeholder="Dia 1 (opcional)" class="text-sm px-2 py-1.5 border rounded-lg">
@@ -35,7 +43,7 @@ function setupRecForm(){
       <input id="rval2" type="number" step="0.01" placeholder="Valor 2 (opcional)" class="text-sm px-2 py-1.5 border rounded-lg">
     </div>
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div id="rsum" class="text-xs font-bold text-brand-700">Soma total: R$ 0,00</div>
+      <div id="rsum" class="text-xs font-bold text-emerald-600">Receita • + R$ 0,00</div>
       <div class="flex gap-2">
         <button type="button" id="rbtn-cancel" onclick="cancelEditRec()" class="hidden px-3 py-1.5 bg-slate-100 text-slate-800 text-xs font-medium rounded-lg border">Cancelar</button>
         <button type="submit" id="rbtn-save" class="px-4 py-2 bg-brand-600 text-white text-xs font-medium rounded-lg">Adicionar recorrente</button>
@@ -43,7 +51,7 @@ function setupRecForm(){
     </div>`;
   form.onsubmit=addRec;
   ['rval1','rval2','rday1','rday2'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',updSum)});
-  updSum();
+  styleTypeSel();
 }
 function renderRec(){
   const el=document.getElementById('rlist'); if(!el)return;
@@ -51,8 +59,14 @@ function renderRec(){
     const ps=getParts(r);
     const tot=ps.reduce((s,p)=>s+p.val,0);
     const det=ps.map(p=>(p.dia>0?'Dia '+p.dia:'Sem dia')+': '+fBRL(p.val)).join(' + ');
+    const isRec=r.tp==='receita';
+    const badge=isRec
+      ?'<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700">▲ Receita</span>'
+      :'<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700">▼ Despesa</span>';
+    const totClass=isRec?'text-emerald-600':'text-rose-600';
+    const sgn=isRec?'+':'-';
     return '<div class="p-3 rounded-xl border bg-slate-50 flex justify-between items-center gap-2">'+
-      '<div><p class="text-sm font-semibold">'+esc(r.desc)+' <span class="text-brand-700 font-bold">• Total '+fBRL(tot)+'</span></p>'+
+      '<div><p class="text-sm font-semibold flex items-center gap-1.5 flex-wrap">'+esc(r.desc)+' '+badge+' <span class="'+totClass+' font-bold">'+sgn+' '+fBRL(tot)+'</span></p>'+
       '<p class="text-xs text-slate-500">'+esc(r.cat||'Outros')+' • '+det+'</p></div>'+
       '<div class="flex gap-1 shrink-0">'+
       '<button type="button" onclick="editRec(\''+r.id+'\')" class="text-slate-500 hover:text-brand-600 text-xs px-2 py-1" title="Editar">✎</button>'+
@@ -85,9 +99,9 @@ function addRec(e){
     toast('Recorrente atualizado');
   }else{
     state.rec.push({id:'r_'+Date.now(),desc:d,cat:_safeCat(d),tp:t,amt,parts});
-    toast('Recorrente adicionado');
+    toast(t==='receita'?'Receita recorrente adicionada':'Despesa recorrente adicionada');
   }
-  save(); e.target.reset(); updSum(); renderAll();
+  save(); e.target.reset(); styleTypeSel(); renderAll();
   return false;
 }
 function editRec(id){
@@ -102,14 +116,14 @@ function editRec(id){
   window._editRecId=id;
   document.getElementById('rbtn-save').textContent='Salvar alterações';
   document.getElementById('rbtn-cancel').classList.remove('hidden');
-  updSum(); document.getElementById('rdesc').scrollIntoView({behavior:'smooth',block:'center'});
+  styleTypeSel(); document.getElementById('rdesc').scrollIntoView({behavior:'smooth',block:'center'});
 }
 function cancelEditRec(silent){
   window._editRecId=null;
   const b=document.getElementById('rbtn-save'); if(b)b.textContent='Adicionar recorrente';
   const c=document.getElementById('rbtn-cancel'); if(c)c.classList.add('hidden');
   const d=document.getElementById('rdesc'); if(d&&d.form)d.form.reset();
-  updSum();
+  styleTypeSel();
   if(!silent)toast('Edição cancelada');
 }
 function delRec(id){state.rec=(state.rec||[]).filter(r=>r.id!==id);save();renderAll();toast('Recorrente removido')}
