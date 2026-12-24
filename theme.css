@@ -35,3 +35,5 @@
 .dark .pend-title{color:#fbbf24!important}
 .dark #pend-box > div > div{background:#0f172a!important;border-color:#334155!important;color:#f1f5f9!important}
 .dark #pend-box > div > div span.font-semibold{color:#f8fafc!important}
+.dark .bg-slate-200{background:#334155!important;color:#e2e8f0!important;border-color:#475569!important}
+.dark #rbtn-cancel{background:#334155!important;color:#e2e8f0!important;border-color:#475569!important}
