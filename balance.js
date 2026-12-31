@@ -73,3 +73,6 @@ function hook(){
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',hook); else hook();
 })();
+const mConf=state.tx.filter(t=>!t.pend && t.d.startsWith(m));
+const recM=mConf.filter(t=>t.tp==='receita').reduce((s,t)=>s+t.amt,0);
+const despM=mConf.filter(t=>t.tp==='despesa').reduce((s,t)=>s+t.amt,0);
