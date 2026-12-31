@@ -71,7 +71,7 @@ window.renderAll=function(){
   const saldoPrev=totalRec-totalDesp, saldoConf=recConf-despConf;
   const taxa=totalRec>0?Math.round((saldoPrev/totalRec)*100):0;
   const pat=(state.ativos||[]).reduce((s,a)=>s+a.val,0);
-  const sob=(pat/(totalDesp||2500)).toFixed(1);
+  const sob=totalDesp>0?(pat/totalDesp).toFixed(1):'0.0';
   const fatConf=txConf.filter(t=>t.tp==='despesa'&&t.pg==='Crédito').reduce((s,t)=>s+t.amt,0);
 
   document.getElementById('k-rec').textContent=fBRL(recConf);
