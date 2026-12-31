@@ -44,7 +44,9 @@ function upd(){
   const desp=allConf.filter(t=>t.tp==='despesa').reduce((s,t)=>s+t.amt,0);
   const mConf=state.tx.filter(t=>!t.pend && t.d.startsWith(m));
   const recM=mConf.filter(t=>t.tp==='receita').reduce((s,t)=>s+t.amt,0);
-  const despM=mConf.filter(t=>t.tp==='despesa').reduce((s,t)=>s+t.amt,0);
+  
+  const desEl=g('k-desp');
+if(desEl){desEl.textContent=(despM>0?'- ':'')+fBRL(despM);desEl.className='text-xl font-bold mt-1 text-rose-600';}const despM=mConf.filter(t=>t.tp==='despesa').reduce((s,t)=>s+t.amt,0);
   const salM=recM-despM;
   const ini=getIni();
   const acum=ini+rec-desp;
