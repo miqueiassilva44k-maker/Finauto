@@ -3,14 +3,24 @@ const CK='finauto_quotes',FRESH=15*60*1000;
 const g=id=>document.getElementById(id);
 const now=()=>Date.now();
 const norm=t=>String(t||'').trim().toUpperCase().replace(/\.SA$/,'');
+const STOCK_CLASSES=['Ações','Ação','FII','ETF','Cripto'];
 const CRYPTO={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',XRP:'ripple',ADA:'cardano',DOGE:'dogecoin',BNB:'binancecoin',USDT:'tether',USDC:'usd-coin',LTC:'litecoin',DOT:'polkadot',AVAX:'avalanche-2',MATIC:'matic-network',LINK:'chainlink'};
 let cache={};try{cache=JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){cache={}}
 const saveCache=()=>localStorage.setItem(CK,JSON.stringify(cache));
-function addCSS(){if(g('qt-css'))return;const st=document.createElement('style');st.id='qt-css';st.textContent=`
-.fa-qinfo{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:10px;font-weight:700;color:#0891b2}
-.dark .fa-qinfo{color:#67e8f9}
-.fa-qinfo svg{width:12px;height:12px;stroke-width:2.5}
-`;document.head.appendChild(st)}
+const isStockLike=a=>STOCK_CLASSES.includes(a.classe||'')&&/^[A-Z0-9]{3,12}$/.test(norm(a.nome||''));
+
+function addCSS(){
+  if(g('qt-css'))return;
+  const st=document.createElement('style');st.id='qt-css';
+  st.textContent=`
+  .fa-qinfo{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:10px;font-weight:700;color:#0891b2}
+  .dark .fa-qinfo{color:#67e8f9}
+  .fa-qinfo svg{width:12px;height:12px;stroke-width:2.5}
+  .fa-qbtn{margin-left:6px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:#0891b2;color:#fff;border:0;cursor:pointer}
+  .dark .fa-qbtn{background:#22d3ee;color:#083344}
+  `;
+  document.head.appendChild(st);
+}
 function injectForm(){
   const f=g('inv-form');if(!f||f._qt)return;f._qt=true;
   const box=document.createElement('div');box.id='qt-fields';
@@ -18,37 +28,85 @@ function injectForm(){
   box.innerHTML='<label class="col-span-2 flex items-center gap-2 text-xs font-medium"><input id="qt-auto" type="checkbox" class="rounded"> Cotação automática (Ações, FII, ETF, Cripto)</label>'+
     '<input id="qt-ticker" placeholder="Ticker (ITUB4, PETR4, BTC)" class="text-sm px-2 py-1.5 border rounded-lg uppercase">'+
     '<input id="qt-qty" type="number" step="0.0001" value="1" placeholder="Quantidade" class="text-sm px-2 py-1.5 border rounded-lg">'+
-    '<div id="qt-badge" class="col-span-2 text-[10px] text-slate-500">Fonte: brapi.dev (B3) / CoinGecko (cripto) • atualiza a cada 15 min</div>';
+    '<div id="qt-badge" class="col-span-2 text-[10px] text-slate-500">Fonte: Yahoo Finance (B3) / CoinGecko (cripto) • atualiza a cada 15 min</div>';
   const res=f.querySelector('#inv-reserva');const anchor=res?res.closest('label'):null;
   if(anchor)f.insertBefore(box,anchor);else f.appendChild(box);
   const chk=g('qt-auto'),yi=g('yi-auto');
-  const sync=()=>{box.style.opacity=chk.checked?'1':'.55';if(chk.checked&&yi&&yi.checked){yi.checked=false;yi.dispatchEvent(new Event('change'));}};
+  const sync=()=>{
+    box.style.opacity=chk.checked?'1':'.55';
+    const cur=g('inv-atual');if(cur)cur.disabled=chk.checked;
+    if(chk.checked&&yi&&yi.checked){yi.checked=false;yi.dispatchEvent(new Event('change'));}
+  };
   chk.addEventListener('change',sync);
-  if(yi)yi.addEventListener('change',()=>{if(yi.checked&&chk.checked){chk.checked=false;box.style.opacity='.55';}});
+  if(yi)yi.addEventListener('change',()=>{if(yi.checked&&chk.checked){chk.checked=false;box.style.opacity='.55';const cur=g('inv-atual');if(cur)cur.disabled=false;}});
   box.style.opacity='.55';
 }
-async function fetchTicker(t){
-  t=norm(t);if(!t)throw new Error('vazio');
-  if(!CRYPTO[t]){
-    const r=await fetch('https://brapi.dev/api/quote/'+encodeURIComponent(t),{cache:'no-store'});
-    if(!r.ok)throw new Error('brapi '+r.status);
-    const j=await r.json();
-    const it=(j.results&&j.results[0])||(j.quotes&&j.quotes[0]);
-    if(!it||!isFinite(it.regularMarketPrice))throw new Error('sem preço');
-    return{price:Number(it.regularMarketPrice),ts:now(),src:'brapi',name:it.shortName||it.longName||t};
+async function fetchYahoo(t){
+  const url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(t+'.SA')+'?interval=1d&range=1d';
+  let r=await fetch(url,{cache:'no-store'});
+  if(!r.ok){
+    const pr=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));
+    if(!pr.ok)throw new Error('yahoo '+r.status);
+    r=pr;
   }
+  const j=await r.json();
+  const res=j&&j.chart&&j.chart.result&&j.chart.result[0];
+  const p=res&&res.meta&&res.meta.regularMarketPrice;
+  if(!isFinite(p))throw new Error('yahoo sem preço');
+  return{price:Number(p),ts:now(),src:'yahoo',name:(res.meta.shortName||t)};
+}
+async function fetchBrapi(t){
+  const r=await fetch('https://brapi.dev/api/quote/'+encodeURIComponent(t),{cache:'no-store'});
+  if(!r.ok)throw new Error('brapi '+r.status);
+  const j=await r.json();
+  const it=(j.results&&j.results[0])||(j.quotes&&j.quotes[0]);
+  if(!it||!isFinite(it.regularMarketPrice))throw new Error('brapi sem preço');
+  return{price:Number(it.regularMarketPrice),ts:now(),src:'brapi',name:it.shortName||it.longName||t};
+}
+async function fetchCrypto(t){
   const id=CRYPTO[t];
+  if(!id)throw new Error('cripto desconhecida');
   const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(id)+'&vs_currencies=brl',{cache:'no-store'});
   if(!r.ok)throw new Error('coingecko '+r.status);
   const j=await r.json();const p=j[id]&&j[id].brl;
-  if(!isFinite(p))throw new Error('sem preço');
+  if(!isFinite(p))throw new Error('coingecko sem preço');
   return{price:Number(p),ts:now(),src:'coingecko',name:t};
+}
+async function fetchTicker(t){
+  t=norm(t);if(!t)throw new Error('vazio');
+  if(CRYPTO[t])return fetchCrypto(t);
+  try{return await fetchYahoo(t)}catch(e){return await fetchBrapi(t)}
 }
 function apply(a,q){
   const qty=Number((a.qt&&a.qt.qty)||1)||1;
   const price=Number(q.price||0);
   a.qt.price=price;a.qt.ts=q.ts;a.qt.src=q.src;a.qt.name=q.name||a.qt.name;
   a.atual=Number((qty*price).toFixed(2));a.val=a.atual;a.auto=false;a.estimado=true;
+}
+function autoMigrateLegacy(){
+  let changed=false;
+  (state.ativos||[]).forEach(a=>{
+    if(a.qt)return;
+    if(!isStockLike(a))return;
+    const ticker=norm(a.nome);
+    let qty=1;
+    if(a.inv>0&&a.atual>0){
+      const ratio=a.inv/a.atual;
+      if(ratio>=1.5&&Math.abs(ratio-Math.round(ratio))<0.25)qty=Math.round(ratio);
+    }
+    a.qt={auto:true,ticker,qty};
+    if(a.atual>0&&qty>1){
+      a.qt.price=Number(a.atual);
+      a.qt.ts=now();
+      a.qt.src='estimado';
+      a.atual=Number((qty*a.qt.price).toFixed(2));
+      a.val=a.atual;
+      a.estimado=true;
+    }
+    a.auto=false;
+    changed=true;
+  });
+  if(changed&&typeof save==='function')save();
 }
 async function refresh(force,silent){
   const at=(state.ativos||[]).filter(a=>a.qt&&a.qt.auto);
@@ -117,7 +175,8 @@ window.addInv=function(e){
   if(!nome||!isFinite(invV)||invV<0)return origAdd.apply(this,arguments);
   const prev=(state.ativos||[]).length;
   const auto=g('qt-auto')?g('qt-auto').checked:false;
-  const ticker=g('qt-ticker')?norm(g('qt-ticker').value):'';
+  let ticker=g('qt-ticker')?norm(g('qt-ticker').value):'';
+  if(auto&&!ticker&&/^[A-Z0-9]{3,12}$/.test(norm(nome)))ticker=norm(nome);
   const qty=g('qt-qty')?parseFloat(g('qt-qty').value)||1:1;
   if(auto&&!ticker){if(typeof toast==='function')toast('Informe o ticker para cotação automática');return false}
   if(auto){const yi=g('yi-auto');if(yi&&yi.checked){yi.checked=false;yi.dispatchEvent(new Event('change'));}}
@@ -141,14 +200,14 @@ window.editInv=function(id){
   const a=(state.ativos||[]).find(x=>x.id===id);if(!a)return;
   injectForm();
   const chk=g('qt-auto');if(chk)chk.checked=!!(a.qt&&a.qt.auto);
-  const tk=g('qt-ticker');if(tk)tk.value=(a.qt&&a.qt.ticker)||a.nome||'';
+  const tk=g('qt-ticker');if(tk)tk.value=(a.qt&&a.qt.ticker)||(/^[A-Z0-9]{3,12}$/.test(norm(a.nome))?norm(a.nome):'');
   const q=g('qt-qty');if(q)q.value=(a.qt&&a.qt.qty)||1;
   const box=g('qt-fields');if(box)box.style.opacity=chk&&chk.checked?'1':'.55';
 };
 function boot(){
-  addCSS();injectForm();ensureBtn();
+  addCSS();autoMigrateLegacy();injectForm();ensureBtn();
   if(typeof renderAll==='function')renderAll();
-  if(navigator.onLine)setTimeout(()=>refresh(false,true),800);
+  if(navigator.onLine)setTimeout(()=>refresh(false,true),900);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
