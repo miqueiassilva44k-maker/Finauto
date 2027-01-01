@@ -8,7 +8,15 @@ const CRYPTO={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',XRP:'ripple',ADA:'cardan
 let cache={};try{cache=JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){cache={}}
 const saveCache=()=>localStorage.setItem(CK,JSON.stringify(cache));
 const isStockLike=a=>STOCK_CLASSES.includes(a.classe||'')&&/^[A-Z0-9]{3,12}$/.test(norm(a.nome||''));
-
+function inferQty(a){
+  if(a.qt&&a.qt.qty)return Number(a.qt.qty)||1;
+  const inv=Number(a.inv||0), at=Number(a.atual||0);
+  if(inv>0&&at>0){
+    const r=inv/at;
+    if(r>=1.5&&Math.abs(r-Math.round(r))<0.25)return Math.round(r);
+  }
+  return 1;
+}
 function addCSS(){
   if(g('qt-css'))return;
   const st=document.createElement('style');st.id='qt-css';
@@ -42,18 +50,21 @@ function injectForm(){
   box.style.opacity='.55';
 }
 async function fetchYahoo(t){
-  const url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(t+'.SA')+'?interval=1d&range=1d';
-  let r=await fetch(url,{cache:'no-store'});
-  if(!r.ok){
-    const pr=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));
-    if(!pr.ok)throw new Error('yahoo '+r.status);
-    r=pr;
+  const hosts=['https://query1.finance.yahoo.com/v8/finance/chart/','https://query2.finance.yahoo.com/v8/finance/chart/'];
+  for(const h of hosts){
+    const url=h+encodeURIComponent(t+'.SA')+'?interval=1d&range=1d';
+    try{
+      let r=await fetch(url,{cache:'no-store'});
+      if(!r.ok)r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));
+      if(!r.ok)r=await fetch('https://corsproxy.io/?'+encodeURIComponent(url));
+      if(!r.ok)continue;
+      const j=await r.json();
+      const res=j&&j.chart&&j.chart.result&&j.chart.result[0];
+      const p=res&&res.meta&&res.meta.regularMarketPrice;
+      if(isFinite(p))return{price:Number(p),ts:now(),src:'yahoo',name:(res.meta.shortName||t)};
+    }catch(e){}
   }
-  const j=await r.json();
-  const res=j&&j.chart&&j.chart.result&&j.chart.result[0];
-  const p=res&&res.meta&&res.meta.regularMarketPrice;
-  if(!isFinite(p))throw new Error('yahoo sem preço');
-  return{price:Number(p),ts:now(),src:'yahoo',name:(res.meta.shortName||t)};
+  throw new Error('yahoo falhou');
 }
 async function fetchBrapi(t){
   const r=await fetch('https://brapi.dev/api/quote/'+encodeURIComponent(t),{cache:'no-store'});
@@ -78,7 +89,7 @@ async function fetchTicker(t){
   try{return await fetchYahoo(t)}catch(e){return await fetchBrapi(t)}
 }
 function apply(a,q){
-  const qty=Number((a.qt&&a.qt.qty)||1)||1;
+  const qty=Number((a.qt&&a.qt.qty)||inferQty(a))||1;
   const price=Number(q.price||0);
   a.qt.price=price;a.qt.ts=q.ts;a.qt.src=q.src;a.qt.name=q.name||a.qt.name;
   a.atual=Number((qty*price).toFixed(2));a.val=a.atual;a.auto=false;a.estimado=true;
@@ -89,17 +100,14 @@ function autoMigrateLegacy(){
     if(a.qt)return;
     if(!isStockLike(a))return;
     const ticker=norm(a.nome);
-    let qty=1;
-    if(a.inv>0&&a.atual>0){
-      const ratio=a.inv/a.atual;
-      if(ratio>=1.5&&Math.abs(ratio-Math.round(ratio))<0.25)qty=Math.round(ratio);
-    }
+    const qty=inferQty(a);
     a.qt={auto:true,ticker,qty};
-    if(a.atual>0&&qty>1){
-      a.qt.price=Number(a.atual);
+    const unit=(a.atual>0&&qty>1)?Number(a.atual):(a.inv>0&&qty>0?Number((a.inv/qty).toFixed(2)):Number(a.atual||0));
+    if(unit>0){
+      a.qt.price=unit;
       a.qt.ts=now();
       a.qt.src='estimado';
-      a.atual=Number((qty*a.qt.price).toFixed(2));
+      a.atual=Number((qty*unit).toFixed(2));
       a.val=a.atual;
       a.estimado=true;
     }
@@ -109,6 +117,7 @@ function autoMigrateLegacy(){
   if(changed&&typeof save==='function')save();
 }
 async function refresh(force,silent){
+  autoMigrateLegacy();
   const at=(state.ativos||[]).filter(a=>a.qt&&a.qt.auto);
   if(!at.length){if(!silent&&typeof toast==='function')toast('Nenhum ativo com cotação automática');return}
   if(!silent&&typeof toast==='function')toast('Atualizando cotações...');
@@ -149,13 +158,14 @@ function enhance(){
     if(!box){box=document.createElement('div');box.className='fa-qinfo';const t=el.firstElementChild;if(t)t.appendChild(box);else el.appendChild(box);}
     const pr=a.qt.price?fBRL(a.qt.price):'—';
     const up=a.qt.ts?new Date(a.qt.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—';
-    box.innerHTML='<i data-lucide="line-chart"></i> '+a.qt.ticker+' • '+a.qt.qty+' un • '+pr+' • '+a.qt.src+' '+up;
+    box.innerHTML='<i data-lucide="line-chart"></i> '+a.qt.ticker+' • '+a.qt.qty+' un • '+pr+' • '+(a.qt.src||'pendente')+' '+up;
   });
   ensureBtn();
   if(window.lucide)lucide.createIcons();
 }
 const origRI=window.renderInv;
 window.renderInv=function(){
+  autoMigrateLegacy();
   (state.ativos||[]).forEach(a=>{
     if(a.qt&&a.qt.auto){
       const t=norm(a.qt.ticker),c=cache[t];
@@ -174,10 +184,12 @@ window.addInv=function(e){
   const invV=g('inv-investido')?parseFloat(g('inv-investido').value):NaN;
   if(!nome||!isFinite(invV)||invV<0)return origAdd.apply(this,arguments);
   const prev=(state.ativos||[]).length;
-  const auto=g('qt-auto')?g('qt-auto').checked:false;
+  let auto=g('qt-auto')?g('qt-auto').checked:false;
   let ticker=g('qt-ticker')?norm(g('qt-ticker').value):'';
-  if(auto&&!ticker&&/^[A-Z0-9]{3,12}$/.test(norm(nome)))ticker=norm(nome);
-  const qty=g('qt-qty')?parseFloat(g('qt-qty').value)||1:1;
+  if(!ticker&&/^[A-Z0-9]{3,12}$/.test(norm(nome)))ticker=norm(nome);
+  const qtyRaw=g('qt-qty')?parseFloat(g('qt-qty').value):1;
+  const qty=isFinite(qtyRaw)&&qtyRaw>0?qtyRaw:1;
+  if(!auto&&ticker&&qty>1)auto=true;
   if(auto&&!ticker){if(typeof toast==='function')toast('Informe o ticker para cotação automática');return false}
   if(auto){const yi=g('yi-auto');if(yi&&yi.checked){yi.checked=false;yi.dispatchEvent(new Event('change'));}}
   const res=origAdd.apply(this,arguments);
@@ -187,7 +199,11 @@ window.addInv=function(e){
       a.qt={auto:true,ticker,qty};a.auto=false;
       const c=cache[ticker];
       if(c)apply(a,c);
-      else fetchTicker(ticker).then(q=>{cache[ticker]=q;saveCache();apply(a,q);if(typeof save==='function')save();if(typeof renderAll==='function')renderAll();}).catch(()=>{if(typeof toast==='function')toast('Cotação indisponível para '+ticker)});
+      else{
+        const unit=(a.atual>0&&a.atual<a.inv/1.5)?Number(a.atual):(a.inv>0&&qty>0?Number((a.inv/qty).toFixed(2)):Number(a.atual||0));
+        if(unit>0){a.qt.price=unit;a.qt.ts=now();a.qt.src='estimado';a.atual=Number((qty*unit).toFixed(2));a.val=a.atual;}
+        fetchTicker(ticker).then(q=>{cache[ticker]=q;saveCache();apply(a,q);if(typeof save==='function')save();if(typeof renderAll==='function')renderAll();}).catch(()=>{if(typeof toast==='function')toast('Cotação indisponível para '+ticker)});
+      }
     }else if(a.qt){a.qt.auto=false}
     if(typeof save==='function')save();
     if(typeof renderAll==='function')renderAll();
@@ -201,7 +217,7 @@ window.editInv=function(id){
   injectForm();
   const chk=g('qt-auto');if(chk)chk.checked=!!(a.qt&&a.qt.auto);
   const tk=g('qt-ticker');if(tk)tk.value=(a.qt&&a.qt.ticker)||(/^[A-Z0-9]{3,12}$/.test(norm(a.nome))?norm(a.nome):'');
-  const q=g('qt-qty');if(q)q.value=(a.qt&&a.qt.qty)||1;
+  const q=g('qt-qty');if(q)q.value=(a.qt&&a.qt.qty)||inferQty(a);
   const box=g('qt-fields');if(box)box.style.opacity=chk&&chk.checked?'1':'.55';
 };
 function boot(){
